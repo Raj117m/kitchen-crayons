@@ -3,6 +3,7 @@ let _cleanup = null;
 const BACKDROP = { home: 'hero-outlet', outlet: 'hero-outlet', kitchen: 'hero-kitchen', admin: 'pav-bhaji' };
 
 function route() {
+  if (FRAMED) return;   // never draw inside another site's frame (js/guard.js)
   Motion.transition(() => {
     const app = $('#app');
     if (_cleanup) { try { _cleanup(); } catch (e) { /* ignore */ } _cleanup = null; }

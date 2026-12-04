@@ -10,25 +10,8 @@ const Motion = (() => {
   const REVEAL = '.sec,.panel,.kpis,.h-list,.stats,.item-row,.menu-tile,.me-card,.h-row,.leak,.seller,.bar-row,.mini tbody tr,.filters,.callout,.marquee,.h-body > h2';
   const easeOut = t => 1 - Math.pow(1 - t, 4);
 
-  /* ---------- smooth wheel scrolling (desktop mouse only; touch stays native) ---------- */
-  let target = scrollY, cur = scrollY, raf = 0;
-  function tick() {
-    cur += (target - cur) * 0.11;
-    if (Math.abs(target - cur) < 0.4) { cur = target; window.scrollTo(0, cur); raf = 0; return; }
-    window.scrollTo(0, cur); raf = requestAnimationFrame(tick);
-  }
-  if (!reduce && fine) {
-    addEventListener('wheel', e => {
-      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      if (e.target.closest('select, textarea, input[type=number]:focus')) return;
-      e.preventDefault();
-      const max = document.documentElement.scrollHeight - innerHeight;
-      if (!raf) { target = cur = scrollY; }
-      target = Math.max(0, Math.min(max, target + e.deltaY * (e.deltaMode === 1 ? 36 : 1)));
-      if (!raf) raf = requestAnimationFrame(tick);
-    }, { passive: false });
-  }
-  function jumpTop() { if (raf) cancelAnimationFrame(raf); raf = 0; target = cur = 0; window.scrollTo(0, 0); }
+  /* Scrolling stays native (the browser's own smooth scrolling is faster than any JS version). */
+  function jumpTop() { window.scrollTo(0, 0); }
 
   /* ---------- scroll progress + parallax ---------- */
   const prog = document.getElementById('prog');
@@ -143,7 +126,7 @@ const Motion = (() => {
   function burst(el) {
     if (reduce || !el) return;
     const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const colours = ['#3DDC97', '#FF8A2A', '#F6F0E7', '#FFC24B'];
+    const colours = ['#12945B', '#EE6A12', '#FFB23E', '#D23A2E'];
     for (let i = 0; i < 26; i++) {
       const p = document.createElement('i'); p.className = 'burst';
       const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 110;

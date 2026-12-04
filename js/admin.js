@@ -7,21 +7,25 @@
  *   Profit   = Revenue - Expenses
  */
 function renderAdmin(root, tab) {
+  if (!Lock.isOpen()) return Lock.render(root, () => route());   // owner PIN first (js/lock.js)
   const cleanups = [];
   const f = { range: localStorage.getItem('kod.range') || '7', outlet: localStorage.getItem('kod.outlet') || 'all' };
   tab = ['dashboard', 'menu', 'records', 'attendance'].includes(tab) ? tab : 'dashboard';
 
   root.innerHTML = `
   <header class="a-top"><div class="a-top-in">
-   <div class="a-row"><a class="back" href="#/">‹ Home</a><h1 data-split>Owner dashboard</h1><span class="demo-tag">Demo data</span></div>
+   <div class="a-row"><a class="back" href="#/">‹ Home</a><h1 data-split>Owner dashboard</h1><span class="demo-tag">Demo data</span><button class="lock-btn" id="a-lock" title="Lock the dashboard now">Lock</button></div>
    <nav class="tabs" aria-label="Owner sections">
     ${[['dashboard', 'Dashboard'], ['menu', 'Menu'], ['records', 'Records'], ['attendance', 'Attendance']].map(([id, l]) =>
       `<a class="tab${id === tab ? ' on' : ''}" href="#/admin/${id}" ${id === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}
    </nav></div></header>
   <div class="a-main" id="a-body"></div>
-  <footer class="a-foot"><button class="linklike" id="a-reset">Reset demo data</button>
+  <div class="a-main" id="a-pin" hidden></div>
+  <footer class="a-foot"><button class="linklike" id="a-reset">Reset demo data</button><button class="linklike" id="a-pinbtn">Change owner PIN</button>
     <span>Data lives only in this browser. Nothing is uploaded.</span>${CREDITS_LINE}</footer>`;
   const body = $('#a-body', root);
+  $('#a-lock', root).onclick = () => Lock.lock();
+  $('#a-pinbtn', root).onclick = () => { const el = $('#a-pin', root); if (el.hidden) { Lock.changeForm(el); $('#pin-new', el).focus(); } else { el.hidden = true; el.innerHTML = ''; } };
   $('#a-reset', root).onclick = () => { if (confirm('Replace everything with fresh sample data? Your entries will be lost.')) { Store.reset('admin'); toast('Demo data reset'); route(); } };
 
   /* ---------- shared filter + queries ---------- */
@@ -58,7 +62,7 @@ function renderAdmin(root, tab) {
   function sellers(rows) {
     const max = Math.max(1, ...rows.map(([, i]) => i.q));
     const pic = n => { const m = Store.d.menu.find(x => x.name === n); return MenuArt.src(m || { name: n }); };
-    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(n)}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:linear-gradient(90deg,var(--saffron),#FFC24B)"></i></span></div><span class="bv">${i.q} sold</span></div>`).join('')}</div>`;
+    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(n)}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:linear-gradient(90deg,#EE6A12,#FFA94D)"></i></span></div><span class="bv">${i.q} sold</span></div>`).join('')}</div>`;
   }
   function trendChart(days, byDate) {
     if (!days.length) return '';
@@ -68,15 +72,15 @@ function renderAdmin(root, tab) {
     const gw = iw / days.length, bw = Math.min(18, gw * .36);
     const y = v => T + ih - v / nice * ih;
     let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Revenue and expenses per day">`;
-    for (let i = 0; i <= 5; i++) { const v = nice / 5 * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`; }
+    for (let i = 0; i <= 5; i++) { const v = nice / 5 * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(70,40,15,.08)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`; }
     days.forEach((d, i) => {
       const cx = L + gw * i + gw / 2, r = byDate[d];
       s += `<g><title>${fmtDay(d)}: sales ${inr(r.rev)}, spent ${inr(r.exp)}, ${r.rev - r.exp >= 0 ? 'profit' : 'loss'} ${inr(Math.abs(r.rev - r.exp))}</title>
-        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="3" fill="#3DDC97" class="b" style="--i:${i}"/>
-        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="3" fill="#FF8A2A" class="b" style="--i:${i}"/></g>`;
+        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="3" fill="#1FA971" class="b" style="--i:${i}"/>
+        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="3" fill="#EE6A12" class="b" style="--i:${i}"/></g>`;
       if (days.length <= 16 || i % Math.ceil(days.length / 14) === 0) s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" class="ax">${shortDay(d)}</text>`;
     });
-    return s + '</svg><div class="legend"><span><i style="background:#3DDC97"></i>Sales</span><span><i style="background:#FF8A2A"></i>Raw materials spent</span></div>';
+    return s + '</svg><div class="legend"><span><i style="background:#1FA971"></i>Sales</span><span><i style="background:#EE6A12"></i>Raw materials spent</span></div>';
   }
 
   /* ---------- DASHBOARD ---------- */
@@ -135,8 +139,8 @@ function renderAdmin(root, tab) {
         ${itemRows.length ? `<p class="callout"><b>${esc(itemRows[0][0])}</b> sells the most: ${itemRows[0][1].q} sold, ${inr(itemRows[0][1].a)}.</p>` + sellers(itemRows) : '<p class="muted">No sales in this period.</p>'}
       </section>
       <section class="panel"><h2>When things sell</h2>
-        ${itemRows.length ? `<p class="callout">Busiest: <b>${topSlot.label}</b> (${topSlot.hint}) with ${slotUnits[topSlot.id]} items</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => v + ' sold', 'linear-gradient(90deg,#7CB7FF,#3DDC97)') : '<p class="muted">No sales in this period.</p>'}
-        ${itemRows.length ? `<div class="heat"><table class="tbl small-t"><thead><tr><th>Item</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(n)}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(255,138,42,${(q / heatMax * .5).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+        ${itemRows.length ? `<p class="callout">Busiest: <b>${topSlot.label}</b> (${topSlot.hint}) with ${slotUnits[topSlot.id]} items</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => v + ' sold', 'linear-gradient(90deg,#5B9BE0,#1FA971)') : '<p class="muted">No sales in this period.</p>'}
+        ${itemRows.length ? `<div class="heat"><table class="tbl small-t"><thead><tr><th>Item</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(n)}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(238,106,18,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="muted small">Time comes from the part of the day the worker picked when saving sales.</p>` : ''}
       </section>
     </div>`;
@@ -224,7 +228,7 @@ function renderAdmin(root, tab) {
     if (!id) return '<span class="pill warn">no bill</span>';
     const b = Store.d.bills.find(x => x.id === id);
     if (!b || b.thumb === 'sample') return `<span class="pill good">bill${b && b.mock ? ' (mock)' : ''}</span>`;
-    return `<a href="${b.thumb}" target="_blank" rel="noopener"><img class="thumb-s" src="${b.thumb}" alt="Bill photo"></a>`;
+    return `<img class="thumb-s" src="${esc(b.thumb)}" alt="Bill photo">`;
   }
 
   /* ---------- ATTENDANCE ---------- */
@@ -237,7 +241,7 @@ function renderAdmin(root, tab) {
       <section class="panel"><h2>Who worked how many days</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Where</th><th class="r">Days punched in</th><th>Last punch-in</th></tr></thead><tbody>
       ${plist.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(Store.outlet(p.o).short)}</td><td class="r">${p.days.size}</td><td>${fmtDay(p.last.slice(0, 10))} ${p.last.slice(10)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No punch-ins in this period.</td></tr>'}</tbody></table></div></section>
       <section class="panel"><h2>Punch-in log</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th><th>Time</th><th>Name</th><th>Where</th><th></th></tr></thead><tbody>
-      ${log.map(a => `<tr><td>${fmtDay(a.date)}</td><td>${a.time}</td><td>${esc(a.name)}</td><td>${esc(Store.outlet(a.outlet).short)}</td><td>${isLate(a) ? '<span class="pill warn">added late</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nothing here.</td></tr>'}</tbody></table></div></section>`;
+      ${log.map(a => `<tr><td>${fmtDay(a.date)}</td><td>${esc(a.time)}</td><td>${esc(a.name)}</td><td>${esc(Store.outlet(a.outlet).short)}</td><td>${isLate(a) ? '<span class="pill warn">added late</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nothing here.</td></tr>'}</tbody></table></div></section>`;
     wireFilters(drawAttendance);
   }
 

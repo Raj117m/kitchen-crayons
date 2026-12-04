@@ -30,7 +30,11 @@ One admin app and two simple worker screens. All three read and write the same d
 
 ## Look and motion
 
-Dark "night kitchen" theme: frosted-glass panels over a blurred food photo with slow moving light. Motion is written as one spec at the top of `css/style.css` (one easing curve, fixed timings) and run by `js/motion.js`: smooth mouse-wheel scrolling, word-by-word headline entrances, cards that rise in as you scroll, numbers that count up to the exact value, chart bars that grow, a wipe between screens, a light that follows the pointer over glass, button ripples, and a small burst when someone punches in. Phones keep native scrolling. Everything switches off when the device asks for reduced motion.
+Light "warm daylight" theme: cream background, frosted-glass panels over a faint, blurred food photo, saffron for actions, green for money in, red for alerts. Motion is written as one spec at the top of `css/style.css` (one easing curve, fixed timings) and run by `js/motion.js`: word-by-word headline entrances, cards that rise in as you scroll, numbers that count up to the exact value, chart bars that grow, a wipe between screens, a light that follows the pointer over glass, button ripples, and a small burst when someone punches in. Built to stay smooth on cheap phones: scrolling is the browser's own, only top-level panels are frosted, nothing moves behind the glass, and animations use only fade and slide. Everything switches off when the device asks for reduced motion.
+
+## Security
+
+Several layers, listed in [SECURITY.md](SECURITY.md): a Content Security Policy, a pinned and hash-checked bill reader, a frame block, a check of all saved data on every load, input limits, escaping of everything shown, and an **owner PIN lock on the dashboard (demo PIN: 1234)**. It is a static demo, so the PIN is a deterrent on a shared phone, not real security; a real build needs server sign-in.
 
 ## Run it
 
@@ -50,7 +54,7 @@ On a phone: open the same address over your Wi-Fi (`http://<your-computer-ip>:51
 |---|---|---|
 | Data storage | Saved in the browser (localStorage) on each device. Nothing is uploaded and no database file is in the repo. The first visit creates 2 weeks of sample data; Admin → "Reset demo data" recreates it. | Use a hosted database so phones and the admin see the same data. |
 | Sync between screens | Works between tabs of the same browser (that is how the menu edit appears in the kitchen screen). Different phones do **not** see each other's data. | Come for free with a shared database. |
-| Login | None. Anyone can open Admin. | Separate sign-in for each worker and the founder; only the founder edits menu and removes records. |
+| Login | Workers type their name. The owner dashboard has a PIN lock (demo PIN 1234), checked in the browser only. | Separate sign-in for each worker and the founder; only the founder edits menu and removes records. |
 | Bill photo reading | **Real, on the phone:** Tesseract.js (OCR) reads the photo inside the browser. The photo is not sent to any AI service. The first use downloads the reader and English language file from a public CDN, so it needs internet once. It works on clear printed bills; blurry, handwritten or crumpled bills will fill fewer boxes. The worker always checks and corrects. **Mock:** "Use a sample bill (demo)" fills a fake bill with no internet. It is labelled on screen and in Records. | See options below. |
 | Food photos | Real photographs from Wikimedia Commons (CC BY-SA / public domain, listed in `credits.html`), matched to menu items by name. They are **stand-ins**, not the client's food. A new item with no photo shows its initials. Any item can get its own uploaded photo (shrunk and kept in the browser). | Use the client's own photos of their own food and cart; keep them in file storage. |
 | Time of day | Workers pick Morning / Afternoon / Evening / Night when saving sales. | Record each sale (point-of-sale) for exact times. |
@@ -76,7 +80,10 @@ js/menu.js        menu grid + editor, used by Admin and Cloud Kitchen
 js/ocr.js         bill photo reading (Tesseract.js) + mock bill
 js/worker.js      the worker screen (used for both Swami and Cloud Kitchen)
 js/admin.js       dashboard, menu, records, attendance
-js/motion.js      animations, smooth scroll, screen transitions
+js/motion.js      animations and screen transitions
+js/guard.js       security checks: frame block, data check, input limits
+js/lock.js        owner PIN lock for the dashboard
+SECURITY.md       what is protected and what is not
 js/app.js         home screen and routing
 ```
 

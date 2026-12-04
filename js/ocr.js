@@ -8,7 +8,15 @@
  * The worker always sees the filled boxes and can correct them before saving.
  */
 const Bill = (() => {
-  const CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  /* Pinned to one exact version. The browser refuses the main file if even one byte differs
+     from the version we checked (Subresource Integrity), so a hacked CDN cannot slip in code. */
+  const CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  const SRI = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
+  const PATHS = {
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+    langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int',
+  };
   const UNITS = { kg: 'kg', kgs: 'kg', g: 'g', gm: 'g', l: 'L', ltr: 'L', lt: 'L', litre: 'L', pcs: 'pcs', pc: 'pcs', nos: 'pcs', doz: 'dozen', dz: 'dozen', pkt: 'pkt', packet: 'pkt', pk: 'pkt' };
   const SKIP = /total|gst|tax|cash|change|invoice|bill\s*no|phone|tel\b|mob|thank|visa|upi|round|discount|balance|amount\s*in\s*words/i;
 
@@ -23,7 +31,8 @@ Total 2202`; };
   function loadScript(src) {
     return new Promise((res, rej) => {
       if (window.Tesseract) return res();
-      const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('offline'));
+      const s = document.createElement('script'); s.src = src; s.integrity = SRI; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
+      s.onload = res; s.onerror = () => rej(new Error('offline'));
       document.head.appendChild(s);
     });
   }
@@ -75,7 +84,7 @@ Total 2202`; };
       onStatus('Loading reader (first time needs internet)…');
       await loadScript(CDN);
       onStatus('Reading the bill on this phone…');
-      const worker = await Tesseract.createWorker('eng', 1, { logger: m => { if (m.status === 'recognizing text') onStatus(`Reading the bill on this phone… ${Math.round(m.progress * 100)}%`); } });
+      const worker = await Tesseract.createWorker('eng', 1, { ...PATHS, logger: m => { if (m.status === 'recognizing text') onStatus(`Reading the bill on this phone… ${Math.round(m.progress * 100)}%`); } });
       try {
         const { data } = await worker.recognize(canvas);
         return { thumb, text: data.text, parsed: parse(data.text) };

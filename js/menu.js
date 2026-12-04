@@ -27,7 +27,7 @@ const MenuUI = {
           </div>
           <div class="me-fields">
             <label class="lbl">Item name<input type="text" data-f="name" value="${esc(m.name)}" maxlength="40"></label>
-            <label class="lbl">Price (₹)<input type="number" inputmode="numeric" min="0" step="1" data-f="price" value="${m.price}"></label>
+            <label class="lbl">Price (₹)<input type="number" inputmode="numeric" min="0" step="1" data-f="price" max="100000" value="${m.price}"></label>
             <label class="check"><input type="checkbox" data-f="active" ${m.active ? 'checked' : ''}> Show on menu</label>
             <label class="check"><input type="checkbox" data-f="outlet" ${m.outlet ? 'checked' : ''}> Also sold at Swami outlet</label>
           </div>
@@ -41,16 +41,17 @@ const MenuUI = {
       const t = e.target, card = t.closest('.me-card'); if (!card) return;
       const id = card.dataset.id;
       if (t.dataset.f === 'name') {
-        const v = t.value.trim();
+        const v = Safe.text(t.value, Safe.LIM.name);
         if (!v) { toast('Item name cannot be empty', 'err'); t.value = Store.menuItem(id).name; return; }
         Store.update('menu', id, { name: v }, SRC); draw(); toast('Saved');
       } else if (t.dataset.f === 'price') {
-        const v = num(t.value);
-        if (v < 0) { toast('Price cannot be negative', 'err'); t.value = Store.menuItem(id).price; return; }
+        const v = Safe.amount(t.value, Safe.LIM.price);
+        if (v === null || v === 'big') { toast(v === 'big' ? 'Price is too high' : 'Enter a price of 0 or more', 'err'); t.value = Store.menuItem(id).price; return; }
         Store.update('menu', id, { price: v }, SRC); toast('Price saved');
       } else if (t.dataset.f === 'active' || t.dataset.f === 'outlet') {
         Store.update('menu', id, { [t.dataset.f]: t.checked }, SRC); draw(); toast('Saved');
       } else if (t.dataset.act === 'photo' && t.files[0]) {
+        const prob = Safe.photoProblem(t.files[0]); if (prob) { toast(prob, 'err'); t.value = ''; return; }
         try { const img = await MenuArt.fromFile(t.files[0]); Store.update('menu', id, { img }, SRC); draw(); toast('Photo saved'); }
         catch (err) { toast('Could not read that photo', 'err'); }
       }

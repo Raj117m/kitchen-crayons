@@ -83,7 +83,11 @@ function renderWorker(root, outletId) {
         `<label class="chip pick${diff > 2 ? ' on' : ''}">${diff > 2 ? fmtDay(cur) : 'Other day'}<input type="date" min="${addDays(t, -30)}" max="${t}" value="${cur}"></label>`;
     };
     el.onclick = e => { const b = e.target.closest('[data-n]'); if (b) { setter(addDays(today(), -b.dataset.n)); draw(); afterChange(); } };
-    el.onchange = e => { if (e.target.type === 'date' && e.target.value) { setter(e.target.value > today() ? today() : e.target.value); draw(); afterChange(); } };
+    el.onchange = e => {
+      if (e.target.type !== 'date' || !/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
+      const t = today(), min = addDays(t, -30), v = e.target.value;
+      setter(v > t ? t : v < min ? min : v); draw(); afterChange();
+    };
     draw(); return draw;
   }
   const lateFlag = date => date < today() ? `<div class="flag">Saving for <b>${fmtDay(date)}</b> (${dayDiff(date, today())} day${dayDiff(date, today()) > 1 ? 's' : ''} back). The founder will see this as a late entry.</div>` : '';
@@ -96,7 +100,7 @@ function renderWorker(root, outletId) {
   }
   const nameEl = $('#w-name', root);
   const needName = () => {
-    const n = nameEl.value.trim();
+    const n = Safe.text(nameEl.value, Safe.LIM.person);
     if (!n) { toast('Please type your name first', 'err'); nameEl.focus(); return null; }
     localStorage.setItem('kod.name', n); return n;
   };
@@ -104,22 +108,27 @@ function renderWorker(root, outletId) {
   /* ---------- 1. punch in ---------- */
   function drawPunchList() {
     const rows = Store.d.attendance.filter(a => a.outlet === outletId && a.date === today()).sort((a, b) => a.time.localeCompare(b.time));
-    $('#punch-list', root).innerHTML = rows.length ? 'Punched in today: ' + rows.map(r => `<span class="pill">${esc(r.name)} · ${r.time}</span>`).join(' ') : '<span class="muted">No one has punched in today yet.</span>';
+    $('#punch-list', root).innerHTML = rows.length ? 'Punched in today: ' + rows.map(r => `<span class="pill">${esc(r.name)} · ${esc(r.time)}</span>`).join(' ') : '<span class="muted">No one has punched in today yet.</span>';
   }
   function showPunchMsg(html, kind) { const m = $('#punch-msg', root); m.hidden = false; m.className = 'msg ' + kind; m.innerHTML = (kind === 'good' ? '<span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '') + '<div>' + html + '</div>'; }
   function punch(date, time) {
     const name = needName(); if (!name) return;
     const dup = Store.d.attendance.find(a => a.outlet === outletId && a.date === date && a.name.toLowerCase() === name.toLowerCase());
-    if (dup) { showPunchMsg(`${esc(dup.name)} is already punched in for ${fmtDay(date)} at ${dup.time}.`, 'warn'); return; }
+    if (dup) { showPunchMsg(`${esc(dup.name)} is already punched in for ${fmtDay(date)} at ${esc(dup.time)}.`, 'warn'); return; }
     Store.add('attendance', { outlet: outletId, date, time, name, ts: Date.now() }, 'worker');
-    showPunchMsg(`<b>${esc(name)}</b> punched in at <b>${time}</b>${date !== today() ? ' for ' + fmtDay(date) + ' (saved late)' : ''}.`, 'good');
+    showPunchMsg(`<b>${esc(name)}</b> punched in at <b>${esc(time)}</b>${date !== today() ? ' for ' + fmtDay(date) + ' (saved late)' : ''}.`, 'good');
     drawPunchList(); drawNames(); drawRecent();
     Motion.burst($('#b-punch', root));
   }
   $('#b-punch', root).onclick = () => punch(today(), nowHM());
   nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') punch(today(), nowHM()); });
   const pd = $('#p-date', root); pd.max = addDays(today(), -1); pd.min = addDays(today(), -30); pd.value = addDays(today(), -1);
-  $('#b-punch-past', root).onclick = () => { if (!pd.value || pd.value >= today()) { toast('Pick an earlier day', 'err'); return; } punch(pd.value, $('#p-time', root).value || '09:00'); };
+  $('#b-punch-past', root).onclick = () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(pd.value) || pd.value >= today() || pd.value < pd.min) { toast('Pick a day in the last 30 days', 'err'); return; }
+    const tm = $('#p-time', root).value || '09:00';
+    if (!/^\d{2}:\d{2}$/.test(tm)) { toast('Pick a time', 'err'); return; }
+    punch(pd.value, tm);
+  };
 
   /* ---------- 2. sales ---------- */
   const slotsEl = $('#s-slots', root);
@@ -135,7 +144,7 @@ function renderWorker(root, outletId) {
         <img src="${MenuArt.src(m)}" alt="">
         <div class="ir-name">${esc(m.name)}<small>${inr(m.price)} each</small></div>
         <div class="stepper"><button data-d="-1" aria-label="One less ${esc(m.name)}">−</button>
-          <input type="number" inputmode="numeric" min="0" value="${st.qty[m.id] || 0}" aria-label="${esc(m.name)} sold"><button data-d="1" aria-label="One more ${esc(m.name)}">+</button></div>
+          <input type="number" inputmode="numeric" min="0" max="10000" value="${st.qty[m.id] || 0}" aria-label="${esc(m.name)} sold"><button data-d="1" aria-label="One more ${esc(m.name)}">+</button></div>
       </div>`).join('') || '<p class="muted">No items to sell yet. Ask the founder to add items to the menu.</p>';
     updSaleTotal();
   }
@@ -148,12 +157,14 @@ function renderWorker(root, outletId) {
   $('#s-items', root).onclick = e => {
     const b = e.target.closest('[data-d]'); if (!b) return;
     const row = b.closest('.item-row'), id = row.dataset.id;
-    st.qty[id] = Math.max(0, (st.qty[id] || 0) + Number(b.dataset.d));
+    st.qty[id] = Math.min(Safe.LIM.qty, Math.max(0, (st.qty[id] || 0) + Number(b.dataset.d)));
     $('input', row).value = st.qty[id]; updSaleTotal();
   };
   $('#s-items', root).oninput = e => {
     if (e.target.tagName !== 'INPUT') return;
-    st.qty[e.target.closest('.item-row').dataset.id] = Math.max(0, Math.floor(num(e.target.value))); updSaleTotal();
+    const q = Math.min(Safe.LIM.qty, Math.max(0, Math.floor(num(e.target.value))));
+    if (num(e.target.value) > Safe.LIM.qty) { e.target.value = q; toast('10,000 is the most for one item', 'err'); }
+    st.qty[e.target.closest('.item-row').dataset.id] = q; updSaleTotal();
   };
   function drawSaleSaved() {
     const rows = Store.d.sales.filter(s => s.outlet === outletId && s.date === st.saleDate);
@@ -180,9 +191,9 @@ function renderWorker(root, outletId) {
       <div class="buy-row" data-i="${i}">
         <input type="text" data-k="name" placeholder="What did you buy? (e.g. Onion)" value="${esc(r.name)}" maxlength="40">
         <div class="br2">
-          <input type="number" inputmode="decimal" min="0" step="any" data-k="qty" placeholder="How much" value="${esc(r.qty)}">
+          <input type="number" inputmode="decimal" min="0" max="10000" step="any" data-k="qty" placeholder="How much" value="${esc(r.qty)}">
           <select data-k="unit">${units.map(u => `<option${u === r.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>
-          <input type="number" inputmode="decimal" min="0" step="any" data-k="amount" placeholder="₹ paid" value="${esc(r.amount)}">
+          <input type="number" inputmode="decimal" min="0" max="1000000" step="any" data-k="amount" placeholder="₹ paid" value="${esc(r.amount)}">
           ${st.rows.length > 1 ? `<button class="x" data-del="${i}" aria-label="Remove this line">Remove</button>` : ''}
         </div>
       </div>`).join('');
@@ -209,11 +220,13 @@ function renderWorker(root, outletId) {
     const m = $('#b-status', root); m.hidden = false; m.className = 'msg good';
     m.innerHTML = `${mocked ? '<b>Sample bill (mock, not read from a photo).</b> ' : ''}Filled ${lines.length} line${lines.length > 1 ? 's' : ''}. Please check each box and correct anything wrong.` +
       (p.total && Math.round(p.total) !== Math.round(sum) ? `<br><b>Bill total says ${inr(p.total)} but lines add up to ${inr(sum)}. Please check.</b>` : '') +
-      (res.thumb && res.thumb !== 'sample' ? `<br><img class="thumb" src="${res.thumb}" alt="Bill photo">` : '');
+      (res.thumb && res.thumb !== 'sample' ? `<br><img class="thumb" src="${esc(res.thumb)}" alt="Bill photo">` : '');
   }
   $('#b-photo', root).onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     const m = $('#b-status', root); m.hidden = false; m.className = 'msg';
+    const prob = Safe.photoProblem(f);
+    if (prob) { m.className = 'msg warn'; m.textContent = prob; e.target.value = ''; return; }
     try { applyBill(await Bill.read(f, t => { m.textContent = t; }), false); }
     catch (err) {
       m.className = 'msg warn';
@@ -224,14 +237,16 @@ function renderWorker(root, outletId) {
   $('#b-mock', root).onclick = () => applyBill(Bill.mock(), true);
   $('#b-save', root).onclick = () => {
     const name = needName(); if (!name) return;
-    const rows = st.rows.filter(r => r.name.trim() || num(r.amount));
+    const L = Safe.LIM;
+    const rows = st.rows.filter(r => Safe.text(r.name) || num(r.amount)).map(r => ({ name: Safe.text(r.name, L.name), qty: Safe.amount(r.qty || 0, L.qty), unit: units.includes(r.unit) ? r.unit : 'pcs', amount: Safe.amount(r.amount, L.amount) }));
     if (!rows.length) { toast('Enter what you bought', 'err'); return; }
-    const bad = rows.find(r => !r.name.trim() || num(r.amount) <= 0);
+    if (rows.some(r => r.qty === 'big' || r.amount === 'big')) { toast('A number is too big. Please check the lines.', 'err'); return; }
+    const bad = rows.find(r => !r.name || !r.amount || r.qty === null);
     if (bad) { toast('Each line needs a name and the ₹ paid', 'err'); return; }
     let billId = null;
     if (st.bill) { billId = uid(); Store.d.bills.push({ id: billId, thumb: st.bill.thumb, mock: !!st.bill.mock }); }
     const ts = Date.now();
-    Store.addMany('purchases', rows.map(r => ({ outlet: outletId, date: st.buyDate, name: r.name.trim(), qty: num(r.qty), unit: r.unit, amount: num(r.amount), by: name, ts, billId })), 'worker');
+    Store.addMany('purchases', rows.map(r => ({ outlet: outletId, date: st.buyDate, name: r.name, qty: r.qty, unit: r.unit, amount: r.amount, by: name, ts, billId })), 'worker');
     st.rows = [blankRow()]; st.bill = null; $('#b-status', root).hidden = true;
     drawBuyRows(); drawRecent(); toast(`Raw materials saved for ${fmtDay(st.buyDate)}`);
   };
