@@ -17,9 +17,9 @@ function renderWorker(root, outletId) {
   const heroImg = isKitchen ? ['hero-kitchen', 'Pav bhaji cooking on a big flat griddle'] : ['hero-outlet', 'Pav bhaji served on a paper plate at a street cart'];
   const H = (n, t, extra = '') => `<div class="sec-h">${n ? `<span class="n">${n}</span>` : ''}<h2>${t}</h2>${extra}</div>`;
   root.innerHTML = `
-  <header class="w-hero"><img src="assets/photos/${heroImg[0]}.webp" alt="${heroImg[1]}">
+  <header class="w-hero"><img src="assets/photos/${heroImg[0]}.webp" alt="${heroImg[1]}" data-parallax="0.3">
     <a class="back" href="#/">‹ Home</a>
-    <div class="w-title"><h1>${esc(O.name)}</h1><div class="sub" id="w-today"></div></div></header>
+    <div class="w-title"><div class="label">${isKitchen ? 'Kitchen staff' : 'Cart staff'}</div><h1 data-split>${esc(O.name)}</h1><div class="sub" id="w-today"></div></div></header>
 
   <section class="sec" id="c-punch">
     ${H(1, 'Punch in')}
@@ -106,7 +106,7 @@ function renderWorker(root, outletId) {
     const rows = Store.d.attendance.filter(a => a.outlet === outletId && a.date === today()).sort((a, b) => a.time.localeCompare(b.time));
     $('#punch-list', root).innerHTML = rows.length ? 'Punched in today: ' + rows.map(r => `<span class="pill">${esc(r.name)} · ${r.time}</span>`).join(' ') : '<span class="muted">No one has punched in today yet.</span>';
   }
-  function showPunchMsg(html, kind) { const m = $('#punch-msg', root); m.hidden = false; m.className = 'msg ' + kind; m.innerHTML = html; }
+  function showPunchMsg(html, kind) { const m = $('#punch-msg', root); m.hidden = false; m.className = 'msg ' + kind; m.innerHTML = (kind === 'good' ? '<span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '') + '<div>' + html + '</div>'; }
   function punch(date, time) {
     const name = needName(); if (!name) return;
     const dup = Store.d.attendance.find(a => a.outlet === outletId && a.date === date && a.name.toLowerCase() === name.toLowerCase());
@@ -114,6 +114,7 @@ function renderWorker(root, outletId) {
     Store.add('attendance', { outlet: outletId, date, time, name, ts: Date.now() }, 'worker');
     showPunchMsg(`<b>${esc(name)}</b> punched in at <b>${time}</b>${date !== today() ? ' for ' + fmtDay(date) + ' (saved late)' : ''}.`, 'good');
     drawPunchList(); drawNames(); drawRecent();
+    Motion.burst($('#b-punch', root));
   }
   $('#b-punch', root).onclick = () => punch(today(), nowHM());
   nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') punch(today(), nowHM()); });

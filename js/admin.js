@@ -13,7 +13,7 @@ function renderAdmin(root, tab) {
 
   root.innerHTML = `
   <header class="a-top"><div class="a-top-in">
-   <div class="a-row"><a class="back" href="#/">‹ Home</a><h1>Owner dashboard</h1><span class="demo-tag">Demo data</span></div>
+   <div class="a-row"><a class="back" href="#/">‹ Home</a><h1 data-split>Owner dashboard</h1><span class="demo-tag">Demo data</span></div>
    <nav class="tabs" aria-label="Owner sections">
     ${[['dashboard', 'Dashboard'], ['menu', 'Menu'], ['records', 'Records'], ['attendance', 'Attendance']].map(([id, l]) =>
       `<a class="tab${id === tab ? ' on' : ''}" href="#/admin/${id}" ${id === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}
@@ -58,7 +58,7 @@ function renderAdmin(root, tab) {
   function sellers(rows) {
     const max = Math.max(1, ...rows.map(([, i]) => i.q));
     const pic = n => { const m = Store.d.menu.find(x => x.name === n); return MenuArt.src(m || { name: n }); };
-    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(n)}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:var(--ink-2)"></i></span></div><span class="bv">${i.q} sold</span></div>`).join('')}</div>`;
+    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(n)}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:linear-gradient(90deg,var(--saffron),#FFC24B)"></i></span></div><span class="bv">${i.q} sold</span></div>`).join('')}</div>`;
   }
   function trendChart(days, byDate) {
     if (!days.length) return '';
@@ -68,15 +68,15 @@ function renderAdmin(root, tab) {
     const gw = iw / days.length, bw = Math.min(18, gw * .36);
     const y = v => T + ih - v / nice * ih;
     let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Revenue and expenses per day">`;
-    for (let i = 0; i <= 5; i++) { const v = nice / 5 * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#ECE8DF"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`; }
+    for (let i = 0; i <= 5; i++) { const v = nice / 5 * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`; }
     days.forEach((d, i) => {
       const cx = L + gw * i + gw / 2, r = byDate[d];
       s += `<g><title>${fmtDay(d)}: sales ${inr(r.rev)}, spent ${inr(r.exp)}, ${r.rev - r.exp >= 0 ? 'profit' : 'loss'} ${inr(Math.abs(r.rev - r.exp))}</title>
-        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="2" fill="#1D6B45"/>
-        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="2" fill="#B8321A"/></g>`;
+        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="3" fill="#3DDC97" class="b" style="--i:${i}"/>
+        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="3" fill="#FF8A2A" class="b" style="--i:${i}"/></g>`;
       if (days.length <= 16 || i % Math.ceil(days.length / 14) === 0) s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" class="ax">${shortDay(d)}</text>`;
     });
-    return s + '</svg><div class="legend"><span><i style="background:#1D6B45"></i>Sales</span><span><i style="background:#B8321A"></i>Raw materials spent</span></div>';
+    return s + '</svg><div class="legend"><span><i style="background:#3DDC97"></i>Sales</span><span><i style="background:#FF8A2A"></i>Raw materials spent</span></div>';
   }
 
   /* ---------- DASHBOARD ---------- */
@@ -114,9 +114,9 @@ function renderAdmin(root, tab) {
 
     body.innerHTML = filterBar() + `
     <section class="kpis">
-      <div class="kpi"><div class="kl">Revenue</div><div class="kv">${inr(R)}</div><div class="ks">${units} items sold</div></div>
-      <div class="kpi"><div class="kl">Expenses (raw materials)</div><div class="kv">${inr(E)}</div><div class="ks">${R ? (E / R * 100).toFixed(0) + '% of revenue' : '–'}</div></div>
-      <div class="kpi ${P >= 0 ? 'profit' : 'loss'}"><div class="kl">${P >= 0 ? 'Profit' : 'Loss'}</div><div class="kv">${inr(P)}</div><div class="ks">${R ? margin.toFixed(1) + '% margin' : '–'}</div></div>
+      <div class="kpi"><div class="kl">Revenue</div><div class="kv" data-count="${R}" data-fmt="inr">${inr(R)}</div><div class="ks">${units} items sold</div></div>
+      <div class="kpi"><div class="kl">Expenses (raw materials)</div><div class="kv" data-count="${E}" data-fmt="inr">${inr(E)}</div><div class="ks">${R ? (E / R * 100).toFixed(0) + '% of revenue' : '–'}</div></div>
+      <div class="kpi ${P >= 0 ? 'profit' : 'loss'}"><div class="kl">${P >= 0 ? 'Profit' : 'Loss'}</div><div class="kv" data-count="${P}" data-fmt="inr">${inr(P)}</div><div class="ks">${R ? margin.toFixed(1) + '% margin' : '–'}</div></div>
     </section>
 
     ${f.outlet === 'all' ? `<section class="panel"><h2>Outlet vs cloud kitchen</h2><div class="tbl-wrap"><table class="tbl">
@@ -135,8 +135,8 @@ function renderAdmin(root, tab) {
         ${itemRows.length ? `<p class="callout"><b>${esc(itemRows[0][0])}</b> sells the most: ${itemRows[0][1].q} sold, ${inr(itemRows[0][1].a)}.</p>` + sellers(itemRows) : '<p class="muted">No sales in this period.</p>'}
       </section>
       <section class="panel"><h2>When things sell</h2>
-        ${itemRows.length ? `<p class="callout">Busiest: <b>${topSlot.label}</b> (${topSlot.hint}) with ${slotUnits[topSlot.id]} items</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => v + ' sold', 'var(--blue)') : '<p class="muted">No sales in this period.</p>'}
-        ${itemRows.length ? `<div class="heat"><table class="tbl small-t"><thead><tr><th>Item</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(n)}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(45,91,138,${(q / heatMax * .55).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+        ${itemRows.length ? `<p class="callout">Busiest: <b>${topSlot.label}</b> (${topSlot.hint}) with ${slotUnits[topSlot.id]} items</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => v + ' sold', 'linear-gradient(90deg,#7CB7FF,#3DDC97)') : '<p class="muted">No sales in this period.</p>'}
+        ${itemRows.length ? `<div class="heat"><table class="tbl small-t"><thead><tr><th>Item</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(n)}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(255,138,42,${(q / heatMax * .5).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="muted small">Time comes from the part of the day the worker picked when saving sales.</p>` : ''}
       </section>
     </div>`;

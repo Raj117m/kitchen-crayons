@@ -28,6 +28,10 @@ One admin app and two simple worker screens. All three read and write the same d
 
 **How the numbers are worked out:** Revenue = quantity × the price at the time of the sale (later price changes do not rewrite history). Expenses = raw-material purchases entered by workers. Profit = revenue − expenses. Rent, wages, gas and other costs are not included yet.
 
+## Look and motion
+
+Dark "night kitchen" theme: frosted-glass panels over a blurred food photo with slow moving light. Motion is written as one spec at the top of `css/style.css` (one easing curve, fixed timings) and run by `js/motion.js`: smooth mouse-wheel scrolling, word-by-word headline entrances, cards that rise in as you scroll, numbers that count up to the exact value, chart bars that grow, a wipe between screens, a light that follows the pointer over glass, button ripples, and a small burst when someone punches in. Phones keep native scrolling. Everything switches off when the device asks for reduced motion.
+
 ## Run it
 
 No install, no build, no paid service. It is plain HTML, CSS and JavaScript.
@@ -72,6 +76,7 @@ js/menu.js        menu grid + editor, used by Admin and Cloud Kitchen
 js/ocr.js         bill photo reading (Tesseract.js) + mock bill
 js/worker.js      the worker screen (used for both Swami and Cloud Kitchen)
 js/admin.js       dashboard, menu, records, attendance
+js/motion.js      animations, smooth scroll, screen transitions
 js/app.js         home screen and routing
 ```
 
