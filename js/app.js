@@ -12,17 +12,29 @@ function route() {
   window.scrollTo(0, 0);
 }
 
+const CREDITS_LINE = `<a href="credits.html">Food photographs: Wikimedia Commons contributors (stand-ins)</a>`;
+
 function renderHome(app) {
+  const t = today(), from = addDays(t, -6);
+  const week = Store.d.sales.filter(s => s.date >= from && s.date <= t).reduce((a, s) => a + s.qty * s.price, 0);
+  const short = week >= 1e5 ? (week / 1e5).toFixed(2) + 'L' : Math.round(week / 1000) + 'k';
   app.innerHTML = `
-  <div class="home">
-    <div class="demo-banner">DEMO · sample data only · stored in this browser</div>
+  <div class="h-strip">
+    <img src="assets/photos/hero-outlet.webp" alt="Pav bhaji served on a paper plate at a street cart">
+    <img src="assets/photos/vada-pav.webp" alt="Vada pav with a fried green chilli">
+    <img src="assets/photos/masala-dosa.webp" alt="Masala dosa with three chutneys">
+  </div>
+  <div class="h-body">
     <h1>Kitchen &amp; Outlet Control</h1>
-    <p class="lead">One admin app for the founder, and one simple screen for each place that sells.</p>
-    <a class="home-card admin" href="#/admin"><span class="hi">📊</span><span><b>Founder Admin</b><small>Revenue, costs, profit, best sellers, menu, where money may leak</small></span></a>
-    <a class="home-card" href="#/outlet"><span class="hi">🛒</span><span><b>Swami Outlet</b><small>For the worker at the cart: punch in, sales, raw materials</small></span></a>
-    <a class="home-card" href="#/kitchen"><span class="hi">🍳</span><span><b>Cloud Kitchen</b><small>Same screen, plus the menu</small></span></a>
-    <p class="muted small">No login in this demo. A real version would give each worker and the founder their own sign-in.</p>
-  </div>`;
+    <p class="lead">Sales, raw-material spend and attendance from the Swami cart and the cloud kitchen, in one place for the owner.</p>
+    <nav class="h-list" aria-label="Screens">
+      <a class="h-row" href="#/admin"><span class="h-fig">₹${short}<span>7 days</span></span><span><b>Owner dashboard</b><small>Revenue, costs, profit, best sellers and days worth a second look</small></span><span class="go" aria-hidden="true">›</span></a>
+      <a class="h-row" href="#/outlet"><img src="assets/photos/pav-bhaji.webp" alt=""><span><b>Swami outlet</b><small>Cart staff: punch in, today's sales, what was bought</small></span><span class="go" aria-hidden="true">›</span></a>
+      <a class="h-row" href="#/kitchen"><img src="assets/photos/hero-kitchen.webp" alt=""><span><b>Cloud kitchen</b><small>Kitchen staff: the same three steps, plus the menu</small></span><span class="go" aria-hidden="true">›</span></a>
+    </nav>
+    <p class="h-note">Demo with made-up numbers. Everything you enter stays in this browser.</p>
+  </div>
+  <footer class="foot">${CREDITS_LINE}</footer>`;
 }
 
 window.addEventListener('hashchange', route);

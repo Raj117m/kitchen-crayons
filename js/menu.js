@@ -9,9 +9,8 @@ const MenuUI = {
     const items = Store.d.menu.filter(m => m.active);
     el.innerHTML = items.length ? `<div class="menu-grid">${items.map(m => `
       <div class="menu-tile">
-        <img src="${MenuArt.src(m)}" alt="${esc(m.name)}">
-        <div class="mt-name">${esc(m.name)}</div>
-        <div class="mt-price">${inr(m.price)}</div>
+        <div class="ph"><img src="${MenuArt.src(m)}" alt="${esc(m.name)}" loading="lazy"></div>
+        <div class="mt-row"><span class="mt-name">${esc(m.name)}</span><span class="mt-price">${inr(m.price)}</span></div>
       </div>`).join('')}</div>` : '<p class="muted">No items on the menu yet.</p>';
   },
 
@@ -23,8 +22,8 @@ const MenuUI = {
         <div class="me-card${m.active ? '' : ' me-off'}" data-id="${m.id}">
           <div class="me-img">
             <img src="${MenuArt.src(m)}" alt="">
-            <label class="btn btn-small btn-ghost">Change photo<input type="file" accept="image/*" hidden data-act="photo"></label>
-            ${m.img ? '<button class="linklike" data-act="art">Use drawn picture</button>' : ''}
+            <label class="btn btn-small btn-ghost">${MenuArt.hasPhoto(m) ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" hidden data-act="photo"></label>
+            ${m.img ? '<button class="linklike" data-act="art">Remove my photo</button>' : ''}
           </div>
           <div class="me-fields">
             <label class="lbl">Item name<input type="text" data-f="name" value="${esc(m.name)}" maxlength="40"></label>

@@ -48,7 +48,7 @@ On a phone: open the same address over your Wi-Fi (`http://<your-computer-ip>:51
 | Sync between screens | Works between tabs of the same browser (that is how the menu edit appears in the kitchen screen). Different phones do **not** see each other's data. | Come for free with a shared database. |
 | Login | None. Anyone can open Admin. | Separate sign-in for each worker and the founder; only the founder edits menu and removes records. |
 | Bill photo reading | **Real, on the phone:** Tesseract.js (OCR) reads the photo inside the browser. The photo is not sent to any AI service. The first use downloads the reader and English language file from a public CDN, so it needs internet once. It works on clear printed bills; blurry, handwritten or crumpled bills will fill fewer boxes. The worker always checks and corrects. **Mock:** "Use a sample bill (demo)" fills a fake bill with no internet. It is labelled on screen and in Records. | See options below. |
-| Menu pictures | Simple illustrations drawn in code, picked by item name. Real photos can be uploaded per item (shrunk and kept in the browser). | Store photos in file storage. |
+| Food photos | Real photographs from Wikimedia Commons (CC BY-SA / public domain, listed in `credits.html`), matched to menu items by name. They are **stand-ins**, not the client's food. A new item with no photo shows its initials. Any item can get its own uploaded photo (shrunk and kept in the browser). | Use the client's own photos of their own food and cart; keep them in file storage. |
 | Time of day | Workers pick Morning / Afternoon / Evening / Night when saving sales. | Record each sale (point-of-sale) for exact times. |
 | Punch-in | Name + time only. There is no punch-out and no location or photo check. | Add punch-out, hours worked, optional selfie or location. |
 
@@ -65,7 +65,9 @@ css/style.css     all styling (phone-first, big buttons)
 js/utils.js       helpers (dates, rupees, toasts)
 js/seed.js        invented sample data
 js/store.js       the one data store (swap for a database later)
-js/menuart.js     menu pictures
+js/menuart.js     picks each menu item's photo
+assets/photos/    food photos (stand-ins, see credits.html)
+credits.html      photo credits and licences
 js/menu.js        menu grid + editor, used by Admin and Cloud Kitchen
 js/ocr.js         bill photo reading (Tesseract.js) + mock bill
 js/worker.js      the worker screen (used for both Swami and Cloud Kitchen)

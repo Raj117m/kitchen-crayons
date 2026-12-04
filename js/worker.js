@@ -14,11 +14,15 @@ function renderWorker(root, outletId) {
   function blankRow() { return { name: '', qty: '', unit: 'kg', amount: '' }; }
   const units = ['kg', 'g', 'L', 'pkt', 'pcs', 'dozen'];
 
+  const heroImg = isKitchen ? ['hero-kitchen', 'Pav bhaji cooking on a big flat griddle'] : ['hero-outlet', 'Pav bhaji served on a paper plate at a street cart'];
+  const H = (n, t, extra = '') => `<div class="sec-h">${n ? `<span class="n">${n}</span>` : ''}<h2>${t}</h2>${extra}</div>`;
   root.innerHTML = `
-  <header class="w-head"><a class="back" href="#/">‹ Home</a><div><h1>${O.icon} ${esc(O.name)}</h1><div class="sub" id="w-today"></div></div></header>
+  <header class="w-hero"><img src="assets/photos/${heroImg[0]}.webp" alt="${heroImg[1]}">
+    <a class="back" href="#/">‹ Home</a>
+    <div class="w-title"><h1>${esc(O.name)}</h1><div class="sub" id="w-today"></div></div></header>
 
-  <section class="card" id="c-punch">
-    <h2><span class="step">1</span> Punch in</h2>
+  <section class="sec" id="c-punch">
+    ${H(1, 'Punch in')}
     <label class="lbl">Your name
       <input id="w-name" type="text" autocomplete="off" list="w-names" placeholder="Type your name" maxlength="30" value="${esc(lastName())}">
       <datalist id="w-names"></datalist>
@@ -33,39 +37,40 @@ function renderWorker(root, outletId) {
     </details>
   </section>
 
-  <section class="card" id="c-sales">
-    <h2><span class="step">2</span> What was sold</h2>
+  <section class="sec" id="c-sales">
+    ${H(2, 'What was sold')}
     <div class="lbl">Which day?</div><div class="chips" id="s-dates"></div>
     <div class="lbl">Which part of the day?</div><div class="chips" id="s-slots"></div>
     <div id="s-flag"></div>
     <div id="s-items"></div>
-    <div class="total-row"><span id="s-total">Nothing entered yet</span></div>
+    <div class="total-row" id="s-total"></div>
     <button class="btn btn-big" id="b-sales">Save sales</button>
     <div id="s-saved"></div>
   </section>
 
-  <section class="card" id="c-buy">
-    <h2><span class="step">3</span> Raw materials bought</h2>
+  <section class="sec" id="c-buy">
+    ${H(3, 'Raw materials bought')}
     <div class="lbl">Which day?</div><div class="chips" id="b-dates"></div>
     <div id="b-flag"></div>
     <div class="bill-box">
-      <label class="btn btn-ghost btn-wide">📷 Add a photo of the bill<input type="file" accept="image/*" capture="environment" hidden id="b-photo"></label>
+      <label class="btn btn-ghost btn-wide" style="margin-top:0">Take or choose a bill photo<input type="file" accept="image/*" capture="environment" hidden id="b-photo"></label>
       <div class="muted small">The photo is read on this phone. It is not sent to any AI service.</div>
       <button class="linklike" id="b-mock">No bill handy? Use a sample bill (demo)</button>
       <div id="b-status" class="msg" hidden></div>
     </div>
     <div id="b-rows"></div>
     <button class="btn btn-ghost btn-wide" id="b-add">+ Add another item</button>
-    <div class="total-row"><span id="b-total"></span></div>
+    <div class="total-row" id="b-total"></div>
     <button class="btn btn-big" id="b-save">Save raw materials</button>
   </section>
 
-  ${isKitchen ? `<section class="card" id="c-menu">
-    <h2><span class="step">4</span> Menu <button class="btn btn-small btn-ghost" id="m-toggle">Edit menu</button></h2>
+  ${isKitchen ? `<section class="sec" id="c-menu">
+    ${H(4, 'Menu', '<button class="btn btn-small btn-ghost act" id="m-toggle">Edit menu</button>')}
     <div id="m-view"></div><div id="m-edit" hidden></div>
   </section>` : ''}
 
-  <section class="card" id="c-recent"><h2>Last 7 days at a glance</h2><div id="r-body"></div></section>`;
+  <section class="sec" id="c-recent">${H('', 'Last 7 days')}<div id="r-body"></div></section>
+  <footer class="foot">${CREDITS_LINE}</footer>`;
 
   const cleanups = [];
 
@@ -107,7 +112,7 @@ function renderWorker(root, outletId) {
     const dup = Store.d.attendance.find(a => a.outlet === outletId && a.date === date && a.name.toLowerCase() === name.toLowerCase());
     if (dup) { showPunchMsg(`${esc(dup.name)} is already punched in for ${fmtDay(date)} at ${dup.time}.`, 'warn'); return; }
     Store.add('attendance', { outlet: outletId, date, time, name, ts: Date.now() }, 'worker');
-    showPunchMsg(`✔ <b>${esc(name)}</b> punched in at <b>${time}</b>${date !== today() ? ' for ' + fmtDay(date) + ' (late entry)' : ''}. Have a good day!`, 'good');
+    showPunchMsg(`<b>${esc(name)}</b> punched in at <b>${time}</b>${date !== today() ? ' for ' + fmtDay(date) + ' (saved late)' : ''}.`, 'good');
     drawPunchList(); drawNames(); drawRecent();
   }
   $('#b-punch', root).onclick = () => punch(today(), nowHM());
@@ -137,7 +142,7 @@ function renderWorker(root, outletId) {
     const items = Store.itemsFor(outletId);
     let units = 0, amt = 0;
     items.forEach(m => { const q = st.qty[m.id] || 0; units += q; amt += q * m.price; });
-    $('#s-total', root).innerHTML = units ? `Total: <b>${units}</b> items · <b>${inr(amt)}</b>` : 'Nothing entered yet';
+    $('#s-total', root).innerHTML = units ? `<span>${units} item${units > 1 ? 's' : ''}</span><b>${inr(amt)}</b>` : '<span class="muted">Nothing entered yet</span>';
   }
   $('#s-items', root).onclick = e => {
     const b = e.target.closest('[data-d]'); if (!b) return;
@@ -177,14 +182,14 @@ function renderWorker(root, outletId) {
           <input type="number" inputmode="decimal" min="0" step="any" data-k="qty" placeholder="How much" value="${esc(r.qty)}">
           <select data-k="unit">${units.map(u => `<option${u === r.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>
           <input type="number" inputmode="decimal" min="0" step="any" data-k="amount" placeholder="₹ paid" value="${esc(r.amount)}">
-          ${st.rows.length > 1 ? `<button class="x" data-del="${i}" aria-label="Remove this line">✕</button>` : ''}
+          ${st.rows.length > 1 ? `<button class="x" data-del="${i}" aria-label="Remove this line">Remove</button>` : ''}
         </div>
       </div>`).join('');
     updBuyTotal();
   }
   function updBuyTotal() {
     const t = st.rows.reduce((a, r) => a + num(r.amount), 0);
-    $('#b-total', root).innerHTML = t ? `Total paid: <b>${inr(t)}</b>` : 'Nothing entered yet';
+    $('#b-total', root).innerHTML = t ? `<span>Total paid</span><b>${inr(t)}</b>` : '<span class="muted">Nothing entered yet</span>';
   }
   const rowsEl = $('#b-rows', root);
   rowsEl.oninput = rowsEl.onchange = e => { const k = e.target.dataset.k; if (!k) return; st.rows[e.target.closest('.buy-row').dataset.i][k] = e.target.value; updBuyTotal(); };
@@ -201,7 +206,7 @@ function renderWorker(root, outletId) {
     drawBuyRows();
     const sum = lines.reduce((a, l) => a + num(l.amount), 0);
     const m = $('#b-status', root); m.hidden = false; m.className = 'msg good';
-    m.innerHTML = `${mocked ? '<b>SAMPLE BILL (mock, not read from a photo).</b> ' : ''}✔ Filled ${lines.length} line${lines.length > 1 ? 's' : ''}. Please check each box and correct anything wrong.` +
+    m.innerHTML = `${mocked ? '<b>Sample bill (mock, not read from a photo).</b> ' : ''}Filled ${lines.length} line${lines.length > 1 ? 's' : ''}. Please check each box and correct anything wrong.` +
       (p.total && Math.round(p.total) !== Math.round(sum) ? `<br><b>Bill total says ${inr(p.total)} but lines add up to ${inr(sum)}. Please check.</b>` : '') +
       (res.thumb && res.thumb !== 'sample' ? `<br><img class="thumb" src="${res.thumb}" alt="Bill photo">` : '');
   }
@@ -249,7 +254,7 @@ function renderWorker(root, outletId) {
       const at = d.attendance.filter(s => s.outlet === outletId && s.date === date);
       const rev = sa.reduce((a, r) => a + r.qty * r.price, 0), exp = pu.reduce((a, r) => a + r.amount, 0);
       rows.push(`<tr><td>${i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtDay(date)}</td>
-        <td>${at.length ? '✔ ' + at.length : '<span class="miss">none</span>'}</td>
+        <td>${at.length ? at.length : '<span class="miss">none</span>'}</td>
         <td>${sa.length ? inr(rev) : (i === 0 ? '<span class="muted">–</span>' : '<span class="miss">not entered</span>')}</td>
         <td>${pu.length ? inr(exp) : '<span class="muted">–</span>'}</td></tr>`);
     }

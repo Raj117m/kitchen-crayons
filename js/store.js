@@ -8,8 +8,8 @@
 const Store = (() => {
   const KEY = 'kod.demo.v1';
   const OUTLETS = [
-    { id: 'swami', name: 'Swami Outlet (cart)', short: 'Swami', icon: '🛒' },
-    { id: 'kitchen', name: 'Cloud Kitchen', short: 'Cloud Kitchen', icon: '🍳' },
+    { id: 'swami', name: 'Swami outlet', short: 'Swami' },
+    { id: 'kitchen', name: 'Cloud kitchen', short: 'Cloud kitchen' },
   ];
   let data = null;
   const subs = new Set();
