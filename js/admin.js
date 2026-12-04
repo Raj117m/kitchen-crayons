@@ -1,0 +1,245 @@
+/*
+ * Founder admin. Four tabs: Dashboard, Menu, Records, Attendance.
+ * Dashboard numbers are computed straight from the Store (sales, purchases, attendance
+ * from BOTH modules), filtered by date range and outlet.
+ *   Revenue  = sum of (qty x price at the time of sale)
+ *   Expenses = sum of raw-material purchases (the only cost the workers enter)
+ *   Profit   = Revenue - Expenses
+ */
+function renderAdmin(root, tab) {
+  const cleanups = [];
+  const f = { range: localStorage.getItem('kod.range') || '7', outlet: localStorage.getItem('kod.outlet') || 'all' };
+  tab = ['dashboard', 'menu', 'records', 'attendance'].includes(tab) ? tab : 'dashboard';
+
+  root.innerHTML = `
+  <header class="a-head"><a class="back" href="#/">‹ Home</a><h1>Founder Admin</h1>
+    <span class="demo-tag">Demo data</span></header>
+  <nav class="tabs" role="tablist">
+    ${[['dashboard', '📊 Dashboard'], ['menu', '🍽️ Menu'], ['records', '🧾 Records'], ['attendance', '🕘 Attendance']].map(([id, l]) =>
+      `<a role="tab" class="tab${id === tab ? ' on' : ''}" href="#/admin/${id}" ${id === tab ? 'aria-selected="true"' : ''}>${l}</a>`).join('')}
+  </nav>
+  <div id="a-body"></div>
+  <footer class="a-foot"><button class="linklike" id="a-reset">Reset demo data</button>
+    <span class="muted small">Data lives only in this browser. Nothing is uploaded.</span></footer>`;
+  const body = $('#a-body', root);
+  $('#a-reset', root).onclick = () => { if (confirm('Replace everything with fresh sample data? Your entries will be lost.')) { Store.reset('admin'); toast('Demo data reset'); route(); } };
+
+  /* ---------- shared filter + queries ---------- */
+  const range = () => {
+    const t = today();
+    if (f.range === 'all') { const all = [...Store.d.sales, ...Store.d.purchases, ...Store.d.attendance].map(r => r.date).sort(); return { from: all[0] || t, to: t }; }
+    return { from: addDays(t, -(+f.range - 1)), to: t };
+  };
+  function slice() {
+    const { from, to } = range(), d = Store.d;
+    const ok = r => r.date >= from && r.date <= to && (f.outlet === 'all' || r.outlet === f.outlet);
+    return { from, to, sales: d.sales.filter(ok), buys: d.purchases.filter(ok), att: d.attendance.filter(ok) };
+  }
+  const rev = rows => rows.reduce((a, r) => a + r.qty * r.price, 0);
+  const exp = rows => rows.reduce((a, r) => a + r.amount, 0);
+  function filterBar(withOutlet = true) {
+    return `<div class="filters">
+      <div class="seg" data-g="range">${[['1', 'Today'], ['7', '7 days'], ['14', '14 days'], ['all', 'All']].map(([v, l]) => `<button class="${f.range === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>
+      ${withOutlet ? `<div class="seg" data-g="outlet"><button class="${f.outlet === 'all' ? 'on' : ''}" data-v="all">Combined</button>${Store.OUTLETS.map(o => `<button class="${f.outlet === o.id ? 'on' : ''}" data-v="${o.id}">${o.icon} ${esc(o.short)}</button>`).join('')}</div>` : ''}
+    </div>`;
+  }
+  function wireFilters(redraw) {
+    $$('.filters .seg', body).forEach(g => g.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      f[g.dataset.g] = b.dataset.v; localStorage.setItem('kod.' + g.dataset.g, b.dataset.v); redraw();
+    });
+  }
+
+  /* ---------- tiny chart helpers ---------- */
+  const barList = (rows, fmt, color = 'var(--orange)') => {
+    const max = Math.max(1, ...rows.map(r => r.v));
+    return `<div class="bars">${rows.map(r => `<div class="bar-row"><span class="bl">${esc(r.l)}</span><span class="bt"><i style="width:${(r.v / max * 100).toFixed(1)}%;background:${color}"></i></span><span class="bv">${fmt(r.v)}</span></div>`).join('')}</div>`;
+  };
+  function trendChart(days, byDate) {
+    if (!days.length) return '';
+    const W = 720, H = 230, L = 46, B = 34, T = 14, R = 8, iw = W - L - R, ih = H - B - T;
+    const max = Math.max(1, ...days.map(d => Math.max(byDate[d].rev, byDate[d].exp)));
+    const nice = (() => { const raw = max / 5, p = Math.pow(10, Math.floor(Math.log10(raw))); const step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw); return step * 5; })();
+    const gw = iw / days.length, bw = Math.min(18, gw * .36);
+    const y = v => T + ih - v / nice * ih;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Revenue and expenses per day">`;
+    for (let i = 0; i <= 5; i++) { const v = nice / 5 * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#E9ECEF"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`; }
+    days.forEach((d, i) => {
+      const cx = L + gw * i + gw / 2, r = byDate[d];
+      s += `<g><title>${fmtDay(d)}: sales ${inr(r.rev)}, spent ${inr(r.exp)}, ${r.rev - r.exp >= 0 ? 'profit' : 'loss'} ${inr(Math.abs(r.rev - r.exp))}</title>
+        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="2" fill="#2F9E44"/>
+        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="2" fill="#E8590C"/></g>`;
+      if (days.length <= 16 || i % Math.ceil(days.length / 14) === 0) s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" class="ax">${shortDay(d)}</text>`;
+    });
+    return s + '</svg><div class="legend"><span><i style="background:#2F9E44"></i>Sales</span><span><i style="background:#E8590C"></i>Raw materials spent</span></div>';
+  }
+
+  /* ---------- DASHBOARD ---------- */
+  function drawDashboard() {
+    const S = slice(), d = Store.d;
+    const R = rev(S.sales), E = exp(S.buys), P = R - E, margin = R ? P / R * 100 : 0;
+    const units = S.sales.reduce((a, r) => a + r.qty, 0);
+
+    // per-day
+    const days = []; for (let x = S.from; x <= S.to; x = addDays(x, 1)) days.push(x);
+    const chartDays = days.slice(-31);
+    const byDate = {}; days.forEach(x => byDate[x] = { rev: 0, exp: 0 });
+    S.sales.forEach(r => byDate[r.date].rev += r.qty * r.price);
+    S.buys.forEach(r => byDate[r.date].exp += r.amount);
+
+    // items + slots
+    const items = {}; S.sales.forEach(r => { const i = items[r.itemName] = items[r.itemName] || { q: 0, a: 0, slots: {} }; i.q += r.qty; i.a += r.qty * r.price; i.slots[r.slot] = (i.slots[r.slot] || 0) + r.qty; });
+    const itemRows = Object.entries(items).sort((a, b) => b[1].q - a[1].q);
+    const slotUnits = {}, slotBest = {};
+    SLOTS.forEach(s => { slotUnits[s.id] = 0; });
+    itemRows.forEach(([n, i]) => SLOTS.forEach(s => { const q = i.slots[s.id] || 0; slotUnits[s.id] += q; if (q > (slotBest[s.id]?.q || 0)) slotBest[s.id] = { n, q }; }));
+    const topSlot = SLOTS.slice().sort((a, b) => slotUnits[b.id] - slotUnits[a.id])[0];
+    const heatMax = Math.max(1, ...itemRows.flatMap(([, i]) => SLOTS.map(s => i.slots[s.id] || 0)));
+
+    // per outlet
+    const perOutlet = Store.OUTLETS.map(o => {
+      const sa = d.sales.filter(r => r.outlet === o.id && r.date >= S.from && r.date <= S.to);
+      const bu = d.purchases.filter(r => r.outlet === o.id && r.date >= S.from && r.date <= S.to);
+      const at = d.attendance.filter(r => r.outlet === o.id && r.date >= S.from && r.date <= S.to);
+      const r = rev(sa), e = exp(bu);
+      return { o, r, e, p: r - e, cost: r ? e / r * 100 : 0, late: [...sa, ...bu, ...at].filter(isLate).length, att: new Set(at.map(a => a.date)).size };
+    });
+
+    const leaks = findLeaks(S);
+
+    body.innerHTML = filterBar() + `
+    <section class="kpis">
+      <div class="kpi"><div class="kl">Revenue</div><div class="kv">${inr(R)}</div><div class="ks">${units} items sold</div></div>
+      <div class="kpi"><div class="kl">Expenses (raw materials)</div><div class="kv">${inr(E)}</div><div class="ks">${R ? (E / R * 100).toFixed(0) + '% of revenue' : '–'}</div></div>
+      <div class="kpi ${P >= 0 ? 'profit' : 'loss'}"><div class="kl">${P >= 0 ? 'Profit' : 'Loss'}</div><div class="kv">${inr(P)}</div><div class="ks">${R ? margin.toFixed(1) + '% margin' : '–'}</div></div>
+    </section>
+
+    ${f.outlet === 'all' ? `<section class="card"><h2>Outlet vs cloud kitchen</h2><div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Where</th><th class="r">Revenue</th><th class="r">Expenses</th><th class="r">Profit / loss</th><th class="r">Cost % of sales</th><th class="r">Days worked</th><th class="r">Late entries</th></tr></thead>
+      <tbody>${perOutlet.map(x => `<tr><td>${x.o.icon} ${esc(x.o.short)}</td><td class="r">${inr(x.r)}</td><td class="r">${inr(x.e)}</td><td class="r ${x.p >= 0 ? 'pos' : 'neg'}">${inr(x.p)}</td><td class="r">${x.r ? x.cost.toFixed(0) + '%' : '–'}</td><td class="r">${x.att}</td><td class="r">${x.late}</td></tr>`).join('')}
+      <tr class="sum"><td>Combined</td><td class="r">${inr(R)}</td><td class="r">${inr(E)}</td><td class="r ${P >= 0 ? 'pos' : 'neg'}">${inr(P)}</td><td class="r">${R ? (E / R * 100).toFixed(0) + '%' : '–'}</td><td class="r"></td><td class="r">${perOutlet.reduce((a, x) => a + x.late, 0)}</td></tr></tbody></table></div></section>` : ''}
+
+    <section class="card"><h2>Where money may be leaking ${leaks.length ? `<span class="badge">${leaks.length}</span>` : ''}</h2>
+      ${leaks.length ? leaks.map(l => `<details class="leak ${l.sev}"><summary><span class="lt">${l.title}</span>${l.amount ? `<span class="la">${inr(l.amount)}</span>` : ''}</summary><div class="ld">${l.detail}</div></details>`).join('') : '<p class="muted">Nothing unusual in this period.</p>'}
+      <p class="muted small">These are checks, not proof. They point to days worth asking about.</p></section>
+
+    <section class="card"><h2>Sales vs spend, day by day</h2>${R || E ? trendChart(chartDays, byDate) : '<p class="muted">No entries in this period.</p>'}</section>
+
+    <div class="two-col">
+      <section class="card"><h2>Best sellers</h2>
+        ${itemRows.length ? `<p class="callout">🏆 <b>${esc(itemRows[0][0])}</b> sells the most: ${itemRows[0][1].q} sold, ${inr(itemRows[0][1].a)}</p>` + barList(itemRows.map(([n, i]) => ({ l: n, v: i.q })), v => v + ' sold') : '<p class="muted">No sales in this period.</p>'}
+        ${itemRows.length ? `<table class="tbl small-t"><thead><tr><th>Item</th><th class="r">Sold</th><th class="r">Revenue</th></tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(n)}</td><td class="r">${i.q}</td><td class="r">${inr(i.a)}</td></tr>`).join('')}</tbody></table>` : ''}
+      </section>
+      <section class="card"><h2>When things sell</h2>
+        ${itemRows.length ? `<p class="callout">⏰ Busiest: <b>${topSlot.label}</b> (${topSlot.hint}) with ${slotUnits[topSlot.id]} items</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => v + ' sold', '#1C7ED6') : '<p class="muted">No sales in this period.</p>'}
+        ${itemRows.length ? `<div class="heat"><table class="tbl small-t"><thead><tr><th>Item</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(n)}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(28,126,214,${(q / heatMax * .55).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="muted small">Time comes from the part of the day the worker picked when saving sales.</p>` : ''}
+      </section>
+    </div>`;
+    wireFilters(drawDashboard);
+  }
+
+  /* Checks for places money can go missing. Each returns something worth asking a person about. */
+  function findLeaks(S) {
+    const out = [], t = today();
+    const key = (o, d) => o + '|' + d;
+    const m = {};
+    const slot = (o, d) => m[key(o, d)] = m[key(o, d)] || { o, d, rev: 0, exp: 0, sales: 0, buys: 0, att: 0 };
+    S.sales.forEach(r => { const s = slot(r.outlet, r.date); s.rev += r.qty * r.price; s.sales++; });
+    S.buys.forEach(r => { const s = slot(r.outlet, r.date); s.exp += r.amount; s.buys++; });
+    S.att.forEach(r => { slot(r.outlet, r.date).att++; });
+    const all = Object.values(m).sort((a, b) => a.d.localeCompare(b.d));
+    const O = id => Store.outlet(id).short;
+    const list = (arr, fn) => '<ul>' + arr.map(x => `<li>${fn(x)}</li>`).join('') + '</ul>';
+
+    const noSales = all.filter(x => x.buys && !x.sales && x.d < t);
+    if (noSales.length) out.push({ sev: 'high', title: `${noSales.length} day${noSales.length > 1 ? 's' : ''} with money spent but no sales entered`, amount: exp2(noSales), detail: list(noSales, x => `${O(x.o)}, ${fmtDay(x.d)}: spent ${inr(x.exp)}, no sales recorded`) });
+
+    const noPunch = all.filter(x => x.sales && !x.att && x.d < t);
+    if (noPunch.length) out.push({ sev: 'med', title: `${noPunch.length} day${noPunch.length > 1 ? 's' : ''} with sales but nobody punched in`, amount: 0, detail: list(noPunch, x => `${O(x.o)}, ${fmtDay(x.d)}: sales ${inr(x.rev)}, no punch-in`) });
+
+    const noBillRows = S.buys.filter(r => !r.billId && r.date < t);
+    const noBillByDay = {}; noBillRows.forEach(r => { const k = key(r.outlet, r.date); (noBillByDay[k] = noBillByDay[k] || { o: r.outlet, d: r.date, a: 0 }).a += r.amount; });
+    const nb = Object.values(noBillByDay).sort((a, b) => b.a - a.a);
+    const nbTotal = nb.reduce((a, x) => a + x.a, 0);
+    if (nb.length) out.push({ sev: 'med', title: `Money spent with no bill photo on ${nb.length} day${nb.length > 1 ? 's' : ''}`, amount: nbTotal, detail: list(nb.slice(0, 8), x => `${O(x.o)}, ${fmtDay(x.d)}: ${inr(x.a)}`) + (nb.length > 8 ? `<p class="muted small">…and ${nb.length - 8} more</p>` : '') });
+
+    // spend spikes: cost more than 1.5x the outlet's own typical daily spend
+    const spikes = [];
+    for (const o of Store.OUTLETS) {
+      const mine = all.filter(x => x.o === o.id && x.exp > 0); if (mine.length < 4) continue;
+      const sorted = mine.map(x => x.exp).sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
+      mine.filter(x => x.exp > med * 1.5).forEach(x => spikes.push({ ...x, med }));
+    }
+    if (spikes.length) out.push({ sev: 'high', title: `${spikes.length} day${spikes.length > 1 ? 's' : ''} with unusually high spend`, amount: spikes.reduce((a, x) => a + (x.exp - x.med), 0), detail: list(spikes, x => `${O(x.o)}, ${fmtDay(x.d)}: spent ${inr(x.exp)} (usual about ${inr(x.med)})`) + '<p class="muted small">Amount shown is the extra over the usual day.</p>' });
+
+    const loss = all.filter(x => x.sales && x.exp > x.rev && x.d < t);
+    if (loss.length) out.push({ sev: 'high', title: `${loss.length} day${loss.length > 1 ? 's' : ''} that ran at a loss`, amount: loss.reduce((a, x) => a + (x.exp - x.rev), 0), detail: list(loss, x => `${O(x.o)}, ${fmtDay(x.d)}: sales ${inr(x.rev)}, spent ${inr(x.exp)}`) });
+
+    const late = [...S.sales, ...S.buys, ...S.att].filter(isLate);
+    if (late.length) {
+      const g = {}; late.forEach(r => { const k = key(r.outlet, r.date); (g[k] = g[k] || { o: r.outlet, d: r.date, n: 0, by: dayDiff(r.date, tsToDate(r.ts)) }).n++; });
+      const gl = Object.values(g).sort((a, b) => b.d.localeCompare(a.d));
+      out.push({ sev: 'low', title: `${gl.length} day${gl.length > 1 ? 's' : ''} filled in late (${late.length} entries)`, amount: 0, detail: list(gl, x => `${O(x.o)}, ${fmtDay(x.d)}: saved ${x.by} day${x.by > 1 ? 's' : ''} later`) });
+    }
+    const order = { high: 0, med: 1, low: 2 }; return out.sort((a, b) => order[a.sev] - order[b.sev]);
+  }
+  const exp2 = arr => arr.reduce((a, x) => a + x.exp, 0);
+
+  /* ---------- MENU ---------- */
+  function drawMenu() {
+    body.innerHTML = `<section class="card"><h2>Menu <span class="muted small">one list for everything</span></h2>
+      <p class="muted">Change a name, price or picture here and it shows in the Cloud Kitchen screen straight away. “Also sold at Swami” puts the item on the outlet's sales list. Past sales keep the price they were sold at.</p>
+      <p><a class="btn btn-ghost btn-small" href="#/kitchen" target="_blank" rel="noopener">Open Cloud Kitchen screen ↗</a></p>
+      <div id="menu-ed"></div></section>`;
+    cleanups.push(MenuUI.editor($('#menu-ed', body)));
+  }
+
+  /* ---------- RECORDS (admin can remove wrong entries) ---------- */
+  let recKind = 'sales', recLimit = 40;
+  function drawRecords() {
+    const S = slice();
+    const rows = (recKind === 'sales' ? S.sales : S.buys).slice().sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+    const shown = rows.slice(0, recLimit);
+    body.innerHTML = filterBar() + `<section class="card"><div class="seg" id="rec-kind"><button data-k="sales" class="${recKind === 'sales' ? 'on' : ''}">Sales</button><button data-k="buys" class="${recKind === 'buys' ? 'on' : ''}">Raw materials</button></div>
+      <p class="muted small">${rows.length} entries. Only the founder can remove an entry here; workers can only add.</p>
+      <div class="tbl-wrap"><table class="tbl"><thead>${recKind === 'sales'
+        ? '<tr><th>Day</th><th>Where</th><th>Time</th><th>Item</th><th class="r">Qty</th><th class="r">Amount</th><th>By</th><th></th></tr>'
+        : '<tr><th>Day</th><th>Where</th><th>Item</th><th class="r">Qty</th><th class="r">Paid</th><th>Bill</th><th>By</th><th></th></tr>'}</thead><tbody>
+      ${shown.map(r => recKind === 'sales'
+        ? `<tr><td>${fmtDay(r.date)}${isLate(r) ? ' <span class="pill warn">late</span>' : ''}</td><td>${esc(Store.outlet(r.outlet).short)}</td><td>${slotLabel(r.slot)}</td><td>${esc(r.itemName)}</td><td class="r">${r.qty}</td><td class="r">${inr(r.qty * r.price)}</td><td>${esc(r.by)}</td><td><button class="x" data-del="${r.id}" aria-label="Remove entry">✕</button></td></tr>`
+        : `<tr><td>${fmtDay(r.date)}${isLate(r) ? ' <span class="pill warn">late</span>' : ''}</td><td>${esc(Store.outlet(r.outlet).short)}</td><td>${esc(r.name)}</td><td class="r">${r.qty} ${esc(r.unit)}</td><td class="r">${inr(r.amount)}</td><td>${billCell(r.billId)}</td><td>${esc(r.by)}</td><td><button class="x" data-del="${r.id}" aria-label="Remove entry">✕</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">Nothing here for this period.</td></tr>'}
+      </tbody></table></div>
+      ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">Show more (${rows.length - shown.length} left)</button>` : ''}</section>`;
+    wireFilters(drawRecords);
+    $('#rec-kind', body).onclick = e => { const b = e.target.closest('button'); if (b) { recKind = b.dataset.k; recLimit = 40; drawRecords(); } };
+    const more = $('#rec-more', body); if (more) more.onclick = () => { recLimit += 80; drawRecords(); };
+    body.onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; if (confirm('Remove this entry? This cannot be undone.')) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
+  }
+  function billCell(id) {
+    if (!id) return '<span class="pill warn">no bill</span>';
+    const b = Store.d.bills.find(x => x.id === id);
+    if (!b || b.thumb === 'sample') return `<span class="pill good">bill${b && b.mock ? ' (mock)' : ' ✔'}</span>`;
+    return `<a href="${b.thumb}" target="_blank" rel="noopener"><img class="thumb-s" src="${b.thumb}" alt="Bill photo"></a>`;
+  }
+
+  /* ---------- ATTENDANCE ---------- */
+  function drawAttendance() {
+    const S = slice();
+    const people = {}; S.att.forEach(a => { const k = a.outlet + '|' + a.name; (people[k] = people[k] || { o: a.outlet, n: a.name, days: new Set(), last: '' }); people[k].days.add(a.date); if (a.date + a.time > people[k].last) people[k].last = a.date + a.time; });
+    const plist = Object.values(people).sort((a, b) => b.days.size - a.days.size);
+    const log = S.att.slice().sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)).slice(0, 80);
+    body.innerHTML = filterBar() + `
+      <section class="card"><h2>Who worked how many days</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Where</th><th class="r">Days punched in</th><th>Last punch-in</th></tr></thead><tbody>
+      ${plist.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(Store.outlet(p.o).short)}</td><td class="r">${p.days.size}</td><td>${fmtDay(p.last.slice(0, 10))} ${p.last.slice(10)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No punch-ins in this period.</td></tr>'}</tbody></table></div></section>
+      <section class="card"><h2>Punch-in log</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th><th>Time</th><th>Name</th><th>Where</th><th></th></tr></thead><tbody>
+      ${log.map(a => `<tr><td>${fmtDay(a.date)}</td><td>${a.time}</td><td>${esc(a.name)}</td><td>${esc(Store.outlet(a.outlet).short)}</td><td>${isLate(a) ? '<span class="pill warn">added late</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nothing here.</td></tr>'}</tbody></table></div></section>`;
+    wireFilters(drawAttendance);
+  }
+
+  const draw = { dashboard: drawDashboard, menu: drawMenu, records: drawRecords, attendance: drawAttendance }[tab];
+  draw();
+  // Keep numbers fresh if another tab/screen changes data (menu editor manages itself).
+  if (tab !== 'menu') cleanups.push(Store.on(src => { if (src !== 'admin') draw(); }));
+  return () => cleanups.forEach(c => c && c());
+}
