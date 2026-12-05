@@ -79,12 +79,12 @@ Total 2202`; };
     parse, MOCK_TEXT,
     /* file -> {thumb, parsed, text}. onStatus gets short progress strings. */
     async read(file, onStatus) {
-      onStatus('Preparing photo…');
+      onStatus(tx('Preparing photo…'));
       const { canvas, thumb } = await shrink(file);
-      onStatus('Loading reader (first time needs internet)…');
+      onStatus(tx('Loading reader (first time needs internet)…'));
       await loadScript(CDN);
-      onStatus('Reading the bill on this phone…');
-      const worker = await Tesseract.createWorker('eng', 1, { ...PATHS, logger: m => { if (m.status === 'recognizing text') onStatus(`Reading the bill on this phone… ${Math.round(m.progress * 100)}%`); } });
+      onStatus(tx('Reading the bill on this phone…'));
+      const worker = await Tesseract.createWorker('eng', 1, { ...PATHS, logger: m => { if (m.status === 'recognizing text') onStatus(tx('Reading the bill on this phone… {p}%', { p: Math.round(m.progress * 100) })); } });
       try {
         const { data } = await worker.recognize(canvas);
         return { thumb, text: data.text, parsed: parse(data.text) };

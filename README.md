@@ -15,7 +15,9 @@ One admin app and two simple worker screens. All three read and write the same d
 | Cloud Kitchen | `#/kitchen` | kitchen worker | Same three steps, plus **4 Menu** (edit names, prices, pictures) |
 | Founder Admin | `#/admin` | founder | Dashboard, Menu, Records, Attendance |
 
-**Back-dated entries.** Sales and raw materials can be saved for today, yesterday, 2 days back, or any day in the last 30. A forgotten punch-in can be added for an earlier day. Anything saved on a later day is marked as a *late entry* and shows up in the founder's checks.
+**Back-dated entries.** Forgot to enter yesterday's sales (say 10 pav bhaji)? Pick that day on the sales step and enter them today. Sales and raw materials can be saved for today, yesterday, 2 days back, or any day in the last 30. Punch-in is for today only. Anything saved on a later day is marked as a *late entry* and shows up in the founder's checks.
+
+**English and Hindi.** The EN / हिंदी switch at the top right of every screen changes every label, button, message, day name, dish name and dashboard line, and the phone remembers the choice. Names people type stay as typed. All the words live in one file, `js/i18n.js`.
 
 **Admin dashboard**
 - Revenue, expenses, profit or loss, margin. Filter by Today / 7 days / 14 days / All, and by Combined / Swami / Cloud Kitchen.
@@ -71,6 +73,7 @@ On a phone: open the same address over your Wi-Fi (`http://<your-computer-ip>:51
 index.html        page shell
 css/style.css     all styling (phone-first, big buttons)
 js/utils.js       helpers (dates, rupees, toasts)
+js/i18n.js        English and Hindi words, and the language switch
 js/seed.js        invented sample data
 js/store.js       the one data store (swap for a database later)
 js/menuart.js     picks each menu item's photo

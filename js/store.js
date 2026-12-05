@@ -16,7 +16,7 @@ const Store = (() => {
 
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
-    catch (e) { toast('Phone storage is full. Remove some photos.', 'err'); return false; }
+    catch (e) { toast(tx('Phone storage is full. Remove some photos.'), 'err'); return false; }
   }
   /* Everything read back from storage is checked first (js/guard.js): tampered or broken
      rows are dropped, and data that cannot be used at all is replaced with fresh sample data. */
@@ -26,7 +26,7 @@ const Store = (() => {
     const ok = Safe.check(raw, OUTLETS.map(o => o.id), SLOTS.map(s => s.id));
     if (!ok) { data = Seed.make(); persist(); return; }
     data = ok.data;
-    if (ok.dropped) { persist(); setTimeout(() => toast(`${ok.dropped} damaged entr${ok.dropped > 1 ? 'ies were' : 'y was'} skipped`, 'err'), 400); }
+    if (ok.dropped) { persist(); setTimeout(() => toast(txp(ok.dropped, '{n} damaged entry was skipped', '{n} damaged entries were skipped'), 'err'), 400); }
   }
   function emit(src) { subs.forEach(f => f(src)); }
   window.addEventListener('storage', e => { if (e.key === KEY) { load(); emit('external'); } });

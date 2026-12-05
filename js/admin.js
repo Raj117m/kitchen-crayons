@@ -14,19 +14,19 @@ function renderAdmin(root, tab) {
 
   root.innerHTML = `
   <header class="a-top"><div class="a-top-in">
-   <div class="a-row"><a class="back" href="#/">‹ Home</a><h1 data-split>Owner dashboard</h1><span class="demo-tag">Demo data</span><button class="lock-btn" id="a-lock" title="Lock the dashboard now">Lock</button></div>
-   <nav class="tabs" aria-label="Owner sections">
+   <div class="a-row"><a class="back" href="#/">${tx('‹ Home')}</a><h1 data-split>${tx('Owner dashboard')}</h1><span class="demo-tag">${tx('Demo data')}</span><button class="lock-btn" id="a-lock" title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
+   <nav class="tabs" aria-label="${tx('Owner sections')}">
     ${[['dashboard', 'Dashboard'], ['menu', 'Menu'], ['records', 'Records'], ['attendance', 'Attendance']].map(([id, l]) =>
-      `<a class="tab${id === tab ? ' on' : ''}" href="#/admin/${id}" ${id === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}
+      `<a class="tab${id === tab ? ' on' : ''}" href="#/admin/${id}" ${id === tab ? 'aria-current="page"' : ''}>${tx(l)}</a>`).join('')}
    </nav></div></header>
   <div class="a-main" id="a-body"></div>
   <div class="a-main" id="a-pin" hidden></div>
-  <footer class="a-foot"><button class="linklike" id="a-reset">Reset demo data</button><button class="linklike" id="a-pinbtn">Change owner PIN</button>
-    <span>Data lives only in this browser. Nothing is uploaded.</span>${CREDITS_LINE}</footer>`;
+  <footer class="a-foot"><button class="linklike" id="a-reset">${tx('Reset demo data')}</button><button class="linklike" id="a-pinbtn">${tx('Change owner PIN')}</button>
+    <span>${tx('Data lives only in this browser. Nothing is uploaded.')}</span>${creditsLine()}</footer>`;
   const body = $('#a-body', root);
   $('#a-lock', root).onclick = () => Lock.lock();
   $('#a-pinbtn', root).onclick = () => { const el = $('#a-pin', root); if (el.hidden) { Lock.changeForm(el); $('#pin-new', el).focus(); } else { el.hidden = true; el.innerHTML = ''; } };
-  $('#a-reset', root).onclick = () => { if (confirm('Replace everything with fresh sample data? Your entries will be lost.')) { Store.reset('admin'); toast('Demo data reset'); route(); } };
+  $('#a-reset', root).onclick = () => { if (confirm(tx('Replace everything with fresh sample data? Your entries will be lost.'))) { Store.reset('admin'); toast(tx('Demo data reset')); route(); } };
 
   /* ---------- shared filter + queries ---------- */
   const range = () => {
@@ -43,8 +43,8 @@ function renderAdmin(root, tab) {
   const exp = rows => rows.reduce((a, r) => a + r.amount, 0);
   function filterBar(withOutlet = true) {
     return `<div class="filters">
-      <div class="seg" data-g="range">${[['1', 'Today'], ['7', '7 days'], ['14', '14 days'], ['all', 'All']].map(([v, l]) => `<button class="${f.range === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>
-      ${withOutlet ? `<div class="seg" data-g="outlet"><button class="${f.outlet === 'all' ? 'on' : ''}" data-v="all">Combined</button>${Store.OUTLETS.map(o => `<button class="${f.outlet === o.id ? 'on' : ''}" data-v="${o.id}">${esc(o.short)}</button>`).join('')}</div>` : ''}
+      <div class="seg" data-g="range">${[['1', 'Today'], ['7', '7 days'], ['14', '14 days'], ['all', 'All']].map(([v, l]) => `<button class="${f.range === v ? 'on' : ''}" data-v="${v}">${tx(l)}</button>`).join('')}</div>
+      ${withOutlet ? `<div class="seg" data-g="outlet"><button class="${f.outlet === 'all' ? 'on' : ''}" data-v="all">${tx('Combined')}</button>${Store.OUTLETS.map(o => `<button class="${f.outlet === o.id ? 'on' : ''}" data-v="${o.id}">${esc(tx(o.short))}</button>`).join('')}</div>` : ''}
     </div>`;
   }
   function wireFilters(redraw) {
@@ -62,7 +62,7 @@ function renderAdmin(root, tab) {
   function sellers(rows) {
     const max = Math.max(1, ...rows.map(([, i]) => i.q));
     const pic = n => { const m = Store.d.menu.find(x => x.name === n); return MenuArt.src(m || { name: n }); };
-    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(n)}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:linear-gradient(90deg,#EE6A12,#FFA94D)"></i></span></div><span class="bv">${i.q} sold</span></div>`).join('')}</div>`;
+    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(txn(n))}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:linear-gradient(90deg,#EE6A12,#FFA94D)"></i></span></div><span class="bv">${tx('{n} sold', { n: i.q })}</span></div>`).join('')}</div>`;
   }
   function trendChart(days, byDate) {
     if (!days.length) return '';
@@ -71,16 +71,16 @@ function renderAdmin(root, tab) {
     const nice = (() => { const raw = max / 5, p = Math.pow(10, Math.floor(Math.log10(raw))); const step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw); return step * 5; })();
     const gw = iw / days.length, bw = Math.min(18, gw * .36);
     const y = v => T + ih - v / nice * ih;
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Revenue and expenses per day">`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${tx('Revenue and expenses per day')}">`;
     for (let i = 0; i <= 5; i++) { const v = nice / 5 * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(70,40,15,.08)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`; }
     days.forEach((d, i) => {
       const cx = L + gw * i + gw / 2, r = byDate[d];
-      s += `<g><title>${fmtDay(d)}: sales ${inr(r.rev)}, spent ${inr(r.exp)}, ${r.rev - r.exp >= 0 ? 'profit' : 'loss'} ${inr(Math.abs(r.rev - r.exp))}</title>
+      s += `<g><title>${tx(r.rev - r.exp >= 0 ? '{d}: sales {a}, spent {b}, profit {c}' : '{d}: sales {a}, spent {b}, loss {c}', { d: fmtDay(d), a: inr(r.rev), b: inr(r.exp), c: inr(Math.abs(r.rev - r.exp)) })}</title>
         <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="3" fill="#1FA971" class="b" style="--i:${i}"/>
         <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="3" fill="#EE6A12" class="b" style="--i:${i}"/></g>`;
       if (days.length <= 16 || i % Math.ceil(days.length / 14) === 0) s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" class="ax">${shortDay(d)}</text>`;
     });
-    return s + '</svg><div class="legend"><span><i style="background:#1FA971"></i>Sales</span><span><i style="background:#EE6A12"></i>Raw materials spent</span></div>';
+    return s + `</svg><div class="legend"><span><i style="background:#1FA971"></i>${tx('Sales')}</span><span><i style="background:#EE6A12"></i>${tx('Raw materials spent')}</span></div>`;
   }
 
   /* ---------- DASHBOARD ---------- */
@@ -118,30 +118,30 @@ function renderAdmin(root, tab) {
 
     body.innerHTML = filterBar() + `
     <section class="kpis">
-      <div class="kpi"><div class="kl">Revenue</div><div class="kv" data-count="${R}" data-fmt="inr">${inr(R)}</div><div class="ks">${units} items sold</div></div>
-      <div class="kpi"><div class="kl">Expenses (raw materials)</div><div class="kv" data-count="${E}" data-fmt="inr">${inr(E)}</div><div class="ks">${R ? (E / R * 100).toFixed(0) + '% of revenue' : '–'}</div></div>
-      <div class="kpi ${P >= 0 ? 'profit' : 'loss'}"><div class="kl">${P >= 0 ? 'Profit' : 'Loss'}</div><div class="kv" data-count="${P}" data-fmt="inr">${inr(P)}</div><div class="ks">${R ? margin.toFixed(1) + '% margin' : '–'}</div></div>
+      <div class="kpi"><div class="kl">${tx('Revenue')}</div><div class="kv" data-count="${R}" data-fmt="inr">${inr(R)}</div><div class="ks">${tx('{n} items sold', { n: units })}</div></div>
+      <div class="kpi"><div class="kl">${tx('Expenses (raw materials)')}</div><div class="kv" data-count="${E}" data-fmt="inr">${inr(E)}</div><div class="ks">${R ? tx('{p}% of revenue', { p: (E / R * 100).toFixed(0) }) : '–'}</div></div>
+      <div class="kpi ${P >= 0 ? 'profit' : 'loss'}"><div class="kl">${tx(P >= 0 ? 'Profit' : 'Loss')}</div><div class="kv" data-count="${P}" data-fmt="inr">${inr(P)}</div><div class="ks">${R ? tx('{p}% margin', { p: margin.toFixed(1) }) : '–'}</div></div>
     </section>
 
-    ${f.outlet === 'all' ? `<section class="panel"><h2>Outlet vs cloud kitchen</h2><div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th>Where</th><th class="r">Revenue</th><th class="r">Expenses</th><th class="r">Profit / loss</th><th class="r">Cost % of sales</th><th class="r">Days worked</th><th class="r">Late entries</th></tr></thead>
-      <tbody>${perOutlet.map(x => `<tr><td>${esc(x.o.short)}</td><td class="r">${inr(x.r)}</td><td class="r">${inr(x.e)}</td><td class="r ${x.p >= 0 ? 'pos' : 'neg'}">${inr(x.p)}</td><td class="r">${x.r ? x.cost.toFixed(0) + '%' : '–'}</td><td class="r">${x.att}</td><td class="r">${x.late}</td></tr>`).join('')}
-      <tr class="sum"><td>Combined</td><td class="r">${inr(R)}</td><td class="r">${inr(E)}</td><td class="r ${P >= 0 ? 'pos' : 'neg'}">${inr(P)}</td><td class="r">${R ? (E / R * 100).toFixed(0) + '%' : '–'}</td><td class="r"></td><td class="r">${perOutlet.reduce((a, x) => a + x.late, 0)}</td></tr></tbody></table></div></section>` : ''}
+    ${f.outlet === 'all' ? `<section class="panel"><h2>${tx('Outlet vs cloud kitchen')}</h2><div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>${tx('Where')}</th><th class="r">${tx('Revenue')}</th><th class="r">${tx('Expenses')}</th><th class="r">${tx('Profit / loss')}</th><th class="r">${tx('Cost % of sales')}</th><th class="r">${tx('Days worked')}</th><th class="r">${tx('Late entries')}</th></tr></thead>
+      <tbody>${perOutlet.map(x => `<tr><td>${esc(tx(x.o.short))}</td><td class="r">${inr(x.r)}</td><td class="r">${inr(x.e)}</td><td class="r ${x.p >= 0 ? 'pos' : 'neg'}">${inr(x.p)}</td><td class="r">${x.r ? x.cost.toFixed(0) + '%' : '–'}</td><td class="r">${x.att}</td><td class="r">${x.late}</td></tr>`).join('')}
+      <tr class="sum"><td>${tx('Combined')}</td><td class="r">${inr(R)}</td><td class="r">${inr(E)}</td><td class="r ${P >= 0 ? 'pos' : 'neg'}">${inr(P)}</td><td class="r">${R ? (E / R * 100).toFixed(0) + '%' : '–'}</td><td class="r"></td><td class="r">${perOutlet.reduce((a, x) => a + x.late, 0)}</td></tr></tbody></table></div></section>` : ''}
 
-    <section class="panel"><h2>Where money may be leaking ${leaks.length ? `<span class="badge">${leaks.length}</span>` : ''}</h2>
-      ${leaks.length ? '<div class="leaks">' + leaks.map(l => `<details class="leak ${l.sev}"><summary><span class="sev">${{ high: 'Check', med: 'Ask', low: 'Note' }[l.sev]}</span><span class="lt">${l.title}</span><span class="la">${l.amount ? inr(l.amount) : ''}</span></summary><div class="ld">${l.detail}</div></details>`).join('') + '</div>' : '<p class="muted">Nothing unusual in this period.</p>'}
-      <p class="muted small">These are checks, not proof. They point to days worth asking about.</p></section>
+    <section class="panel"><h2>${tx('Where money may be leaking')} ${leaks.length ? `<span class="badge">${leaks.length}</span>` : ''}</h2>
+      ${leaks.length ? '<div class="leaks">' + leaks.map(l => `<details class="leak ${l.sev}"><summary><span class="sev">${tx({ high: 'Check', med: 'Ask', low: 'Note' }[l.sev])}</span><span class="lt">${l.title}</span><span class="la">${l.amount ? inr(l.amount) : ''}</span></summary><div class="ld">${l.detail}</div></details>`).join('') + '</div>' : `<p class="muted">${tx('Nothing unusual in this period.')}</p>`}
+      <p class="muted small">${tx('These are checks, not proof. They point to days worth asking about.')}</p></section>
 
-    <section class="panel"><h2>Sales vs spend, day by day</h2>${R || E ? trendChart(chartDays, byDate) : '<p class="muted">No entries in this period.</p>'}</section>
+    <section class="panel"><h2>${tx('Sales vs spend, day by day')}</h2>${R || E ? trendChart(chartDays, byDate) : `<p class="muted">${tx('No entries in this period.')}</p>`}</section>
 
     <div class="two-col">
-      <section class="panel"><h2>Best sellers</h2>
-        ${itemRows.length ? `<p class="callout"><b>${esc(itemRows[0][0])}</b> sells the most: ${itemRows[0][1].q} sold, ${inr(itemRows[0][1].a)}.</p>` + sellers(itemRows) : '<p class="muted">No sales in this period.</p>'}
+      <section class="panel"><h2>${tx('Best sellers')}</h2>
+        ${itemRows.length ? `<p class="callout">${tx('<b>{n}</b> sells the most: {q} sold, {a}.', { n: esc(txn(itemRows[0][0])), q: itemRows[0][1].q, a: inr(itemRows[0][1].a) })}</p>` + sellers(itemRows) : `<p class="muted">${tx('No sales in this period.')}</p>`}
       </section>
-      <section class="panel"><h2>When things sell</h2>
-        ${itemRows.length ? `<p class="callout">Busiest: <b>${topSlot.label}</b> (${topSlot.hint}) with ${slotUnits[topSlot.id]} items</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => v + ' sold', 'linear-gradient(90deg,#5B9BE0,#1FA971)') : '<p class="muted">No sales in this period.</p>'}
-        ${itemRows.length ? `<div class="heat"><table class="tbl small-t"><thead><tr><th>Item</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(n)}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(238,106,18,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-        <p class="muted small">Time comes from the part of the day the worker picked when saving sales.</p>` : ''}
+      <section class="panel"><h2>${tx('When things sell')}</h2>
+        ${itemRows.length ? `<p class="callout">${tx('Busiest: <b>{s}</b> ({h}) with {n} items', { s: topSlot.label, h: topSlot.hint, n: slotUnits[topSlot.id] })}</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => tx('{n} sold', { n: v }), 'linear-gradient(90deg,#5B9BE0,#1FA971)') : `<p class="muted">${tx('No sales in this period.')}</p>`}
+        ${itemRows.length ? `<div class="heat"><table class="tbl small-t"><thead><tr><th>${tx('Item')}</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(txn(n))}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(238,106,18,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="muted small">${tx('Time comes from the part of the day the worker picked when saving sales.')}</p>` : ''}
       </section>
     </div>`;
     wireFilters(drawDashboard);
@@ -157,20 +157,20 @@ function renderAdmin(root, tab) {
     S.buys.forEach(r => { const s = slot(r.outlet, r.date); s.exp += r.amount; s.buys++; });
     S.att.forEach(r => { slot(r.outlet, r.date).att++; });
     const all = Object.values(m).sort((a, b) => a.d.localeCompare(b.d));
-    const O = id => Store.outlet(id).short;
+    const O = id => esc(tx(Store.outlet(id).short));
     const list = (arr, fn) => '<ul>' + arr.map(x => `<li>${fn(x)}</li>`).join('') + '</ul>';
 
     const noSales = all.filter(x => x.buys && !x.sales && x.d < t);
-    if (noSales.length) out.push({ sev: 'high', title: `${noSales.length} day${noSales.length > 1 ? 's' : ''} with money spent but no sales entered`, amount: exp2(noSales), detail: list(noSales, x => `${O(x.o)}, ${fmtDay(x.d)}: spent ${inr(x.exp)}, no sales recorded`) });
+    if (noSales.length) out.push({ sev: 'high', title: txp(noSales.length, '{n} day with money spent but no sales entered', '{n} days with money spent but no sales entered'), amount: exp2(noSales), detail: list(noSales, x => tx('{o}, {d}: spent {a}, no sales recorded', { o: O(x.o), d: fmtDay(x.d), a: inr(x.exp) })) });
 
     const noPunch = all.filter(x => x.sales && !x.att && x.d < t);
-    if (noPunch.length) out.push({ sev: 'med', title: `${noPunch.length} day${noPunch.length > 1 ? 's' : ''} with sales but nobody punched in`, amount: 0, detail: list(noPunch, x => `${O(x.o)}, ${fmtDay(x.d)}: sales ${inr(x.rev)}, no punch-in`) });
+    if (noPunch.length) out.push({ sev: 'med', title: txp(noPunch.length, '{n} day with sales but nobody punched in', '{n} days with sales but nobody punched in'), amount: 0, detail: list(noPunch, x => tx('{o}, {d}: sales {a}, no punch-in', { o: O(x.o), d: fmtDay(x.d), a: inr(x.rev) })) });
 
     const noBillRows = S.buys.filter(r => !r.billId && r.date < t);
     const noBillByDay = {}; noBillRows.forEach(r => { const k = key(r.outlet, r.date); (noBillByDay[k] = noBillByDay[k] || { o: r.outlet, d: r.date, a: 0 }).a += r.amount; });
     const nb = Object.values(noBillByDay).sort((a, b) => b.a - a.a);
     const nbTotal = nb.reduce((a, x) => a + x.a, 0);
-    if (nb.length) out.push({ sev: 'med', title: `Money spent with no bill photo on ${nb.length} day${nb.length > 1 ? 's' : ''}`, amount: nbTotal, detail: list(nb.slice(0, 8), x => `${O(x.o)}, ${fmtDay(x.d)}: ${inr(x.a)}`) + (nb.length > 8 ? `<p class="muted small">…and ${nb.length - 8} more</p>` : '') });
+    if (nb.length) out.push({ sev: 'med', title: txp(nb.length, 'Money spent with no bill photo on {n} day', 'Money spent with no bill photo on {n} days'), amount: nbTotal, detail: list(nb.slice(0, 8), x => `${O(x.o)}, ${fmtDay(x.d)}: ${inr(x.a)}`) + (nb.length > 8 ? `<p class="muted small">${tx('…and {n} more', { n: nb.length - 8 })}</p>` : '') });
 
     // spend spikes: cost more than 1.5x the outlet's own typical daily spend
     const spikes = [];
@@ -179,16 +179,16 @@ function renderAdmin(root, tab) {
       const sorted = mine.map(x => x.exp).sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
       mine.filter(x => x.exp > med * 1.5).forEach(x => spikes.push({ ...x, med }));
     }
-    if (spikes.length) out.push({ sev: 'high', title: `${spikes.length} day${spikes.length > 1 ? 's' : ''} with unusually high spend`, amount: spikes.reduce((a, x) => a + (x.exp - x.med), 0), detail: list(spikes, x => `${O(x.o)}, ${fmtDay(x.d)}: spent ${inr(x.exp)} (usual about ${inr(x.med)})`) + '<p class="muted small">Amount shown is the extra over the usual day.</p>' });
+    if (spikes.length) out.push({ sev: 'high', title: txp(spikes.length, '{n} day with unusually high spend', '{n} days with unusually high spend'), amount: spikes.reduce((a, x) => a + (x.exp - x.med), 0), detail: list(spikes, x => tx('{o}, {d}: spent {a} (usual about {b})', { o: O(x.o), d: fmtDay(x.d), a: inr(x.exp), b: inr(x.med) })) + `<p class="muted small">${tx('Amount shown is the extra over the usual day.')}</p>` });
 
     const loss = all.filter(x => x.sales && x.exp > x.rev && x.d < t);
-    if (loss.length) out.push({ sev: 'high', title: `${loss.length} day${loss.length > 1 ? 's' : ''} that ran at a loss`, amount: loss.reduce((a, x) => a + (x.exp - x.rev), 0), detail: list(loss, x => `${O(x.o)}, ${fmtDay(x.d)}: sales ${inr(x.rev)}, spent ${inr(x.exp)}`) });
+    if (loss.length) out.push({ sev: 'high', title: txp(loss.length, '{n} day that ran at a loss', '{n} days that ran at a loss'), amount: loss.reduce((a, x) => a + (x.exp - x.rev), 0), detail: list(loss, x => tx('{o}, {d}: sales {a}, spent {b}', { o: O(x.o), d: fmtDay(x.d), a: inr(x.rev), b: inr(x.exp) })) });
 
     const late = [...S.sales, ...S.buys, ...S.att].filter(isLate);
     if (late.length) {
       const g = {}; late.forEach(r => { const k = key(r.outlet, r.date); (g[k] = g[k] || { o: r.outlet, d: r.date, n: 0, by: dayDiff(r.date, tsToDate(r.ts)) }).n++; });
       const gl = Object.values(g).sort((a, b) => b.d.localeCompare(a.d));
-      out.push({ sev: 'low', title: `${gl.length} day${gl.length > 1 ? 's' : ''} filled in late (${late.length} entries)`, amount: 0, detail: list(gl, x => `${O(x.o)}, ${fmtDay(x.d)}: saved ${x.by} day${x.by > 1 ? 's' : ''} later`) });
+      out.push({ sev: 'low', title: txp(gl.length, '{n} day filled in late ({m} entries)', '{n} days filled in late ({m} entries)', { m: late.length }), amount: 0, detail: list(gl, x => txp(x.by, '{o}, {d}: saved {n} day later', '{o}, {d}: saved {n} days later', { o: O(x.o), d: fmtDay(x.d) })) });
     }
     const order = { high: 0, med: 1, low: 2 }; return out.sort((a, b) => order[a.sev] - order[b.sev]);
   }
@@ -196,9 +196,9 @@ function renderAdmin(root, tab) {
 
   /* ---------- MENU ---------- */
   function drawMenu() {
-    body.innerHTML = `<section class="panel"><h2>Menu <span class="muted">one list for the kitchen and the outlet</span></h2>
-      <p class="muted">Change a name, price or picture here and it shows on the cloud kitchen screen straight away. “Also sold at Swami” puts the item on the outlet's sales list. Past sales keep the price they were sold at.</p>
-      <p><a class="btn btn-ghost btn-small" href="#/kitchen" target="_blank" rel="noopener">Open the cloud kitchen screen</a></p>
+    body.innerHTML = `<section class="panel"><h2>${tx('Menu')} <span class="muted">${tx('one list for the kitchen and the outlet')}</span></h2>
+      <p class="muted">${tx("Change a name, price or picture here and it shows on the cloud kitchen screen straight away. “Also sold at Swami outlet” puts the item on the outlet's sales list. Past sales keep the price they were sold at.")}</p>
+      <p><a class="btn btn-ghost btn-small" href="#/kitchen" target="_blank" rel="noopener">${tx('Open the cloud kitchen screen')}</a></p>
       <div id="menu-ed"></div></section>`;
     cleanups.push(MenuUI.editor($('#menu-ed', body)));
   }
@@ -209,26 +209,26 @@ function renderAdmin(root, tab) {
     const S = slice();
     const rows = (recKind === 'sales' ? S.sales : S.buys).slice().sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
     const shown = rows.slice(0, recLimit);
-    body.innerHTML = filterBar() + `<section class="panel"><div class="seg" id="rec-kind"><button data-k="sales" class="${recKind === 'sales' ? 'on' : ''}">Sales</button><button data-k="buys" class="${recKind === 'buys' ? 'on' : ''}">Raw materials</button></div>
-      <p class="muted small">${rows.length} entries. Only the founder can remove an entry here; workers can only add.</p>
+    body.innerHTML = filterBar() + `<section class="panel"><div class="seg" id="rec-kind"><button data-k="sales" class="${recKind === 'sales' ? 'on' : ''}">${tx('Sales')}</button><button data-k="buys" class="${recKind === 'buys' ? 'on' : ''}">${tx('Raw materials')}</button></div>
+      <p class="muted small">${txp(rows.length, '{n} entry. Only the founder can remove an entry here; workers can only add.', '{n} entries. Only the founder can remove an entry here; workers can only add.')}</p>
       <div class="tbl-wrap"><table class="tbl"><thead>${recKind === 'sales'
-        ? '<tr><th>Day</th><th>Where</th><th>Time</th><th>Item</th><th class="r">Qty</th><th class="r">Amount</th><th>By</th><th></th></tr>'
-        : '<tr><th>Day</th><th>Where</th><th>Item</th><th class="r">Qty</th><th class="r">Paid</th><th>Bill</th><th>By</th><th></th></tr>'}</thead><tbody>
+        ? `<tr><th>${tx('Day')}</th><th>${tx('Where')}</th><th>${tx('Time')}</th><th>${tx('Item')}</th><th class="r">${tx('Qty')}</th><th class="r">${tx('Amount')}</th><th>${tx('By')}</th><th></th></tr>`
+        : `<tr><th>${tx('Day')}</th><th>${tx('Where')}</th><th>${tx('Item')}</th><th class="r">${tx('Qty')}</th><th class="r">${tx('Paid')}</th><th>${tx('Bill')}</th><th>${tx('By')}</th><th></th></tr>`}</thead><tbody>
       ${shown.map(r => recKind === 'sales'
-        ? `<tr><td>${fmtDay(r.date)}${isLate(r) ? ' <span class="pill warn">late</span>' : ''}</td><td>${esc(Store.outlet(r.outlet).short)}</td><td>${slotLabel(r.slot)}</td><td>${esc(r.itemName)}</td><td class="r">${r.qty}</td><td class="r">${inr(r.qty * r.price)}</td><td>${esc(r.by)}</td><td><button class="x" data-del="${r.id}" aria-label="Remove entry">Remove</button></td></tr>`
-        : `<tr><td>${fmtDay(r.date)}${isLate(r) ? ' <span class="pill warn">late</span>' : ''}</td><td>${esc(Store.outlet(r.outlet).short)}</td><td>${esc(r.name)}</td><td class="r">${r.qty} ${esc(r.unit)}</td><td class="r">${inr(r.amount)}</td><td>${billCell(r.billId)}</td><td>${esc(r.by)}</td><td><button class="x" data-del="${r.id}" aria-label="Remove entry">Remove</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">Nothing here for this period.</td></tr>'}
+        ? `<tr><td>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''}</td><td>${esc(tx(Store.outlet(r.outlet).short))}</td><td>${slotLabel(r.slot)}</td><td>${esc(txn(r.itemName))}</td><td class="r">${r.qty}</td><td class="r">${inr(r.qty * r.price)}</td><td>${esc(r.by)}</td><td><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></td></tr>`
+        : `<tr><td>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''}</td><td>${esc(tx(Store.outlet(r.outlet).short))}</td><td>${esc(txn(r.name))}</td><td class="r">${r.qty} ${esc(txu(r.unit))}</td><td class="r">${inr(r.amount)}</td><td>${billCell(r.billId)}</td><td>${esc(r.by)}</td><td><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></td></tr>`).join('') || `<tr><td colspan="8" class="muted">${tx('Nothing here for this period.')}</td></tr>`}
       </tbody></table></div>
-      ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">Show more (${rows.length - shown.length} left)</button>` : ''}</section>`;
+      ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">${tx('Show more ({n} left)', { n: rows.length - shown.length })}</button>` : ''}</section>`;
     wireFilters(drawRecords);
     $('#rec-kind', body).onclick = e => { const b = e.target.closest('button'); if (b) { recKind = b.dataset.k; recLimit = 40; drawRecords(); } };
     const more = $('#rec-more', body); if (more) more.onclick = () => { recLimit += 80; drawRecords(); };
-    body.onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; if (confirm('Remove this entry? This cannot be undone.')) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
+    body.onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; if (confirm(tx('Remove this entry? This cannot be undone.'))) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
   }
   function billCell(id) {
-    if (!id) return '<span class="pill warn">no bill</span>';
+    if (!id) return `<span class="pill warn">${tx('no bill')}</span>`;
     const b = Store.d.bills.find(x => x.id === id);
-    if (!b || b.thumb === 'sample') return `<span class="pill good">bill${b && b.mock ? ' (mock)' : ''}</span>`;
-    return `<img class="thumb-s" src="${esc(b.thumb)}" alt="Bill photo">`;
+    if (!b || b.thumb === 'sample') return `<span class="pill good">${tx(b && b.mock ? 'bill (mock)' : 'bill')}</span>`;
+    return `<img class="thumb-s" src="${esc(b.thumb)}" alt="${tx('Bill photo')}">`;
   }
 
   /* ---------- ATTENDANCE ---------- */
@@ -238,10 +238,10 @@ function renderAdmin(root, tab) {
     const plist = Object.values(people).sort((a, b) => b.days.size - a.days.size);
     const log = S.att.slice().sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)).slice(0, 80);
     body.innerHTML = filterBar() + `
-      <section class="panel"><h2>Who worked how many days</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Where</th><th class="r">Days punched in</th><th>Last punch-in</th></tr></thead><tbody>
-      ${plist.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(Store.outlet(p.o).short)}</td><td class="r">${p.days.size}</td><td>${fmtDay(p.last.slice(0, 10))} ${p.last.slice(10)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No punch-ins in this period.</td></tr>'}</tbody></table></div></section>
-      <section class="panel"><h2>Punch-in log</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th><th>Time</th><th>Name</th><th>Where</th><th></th></tr></thead><tbody>
-      ${log.map(a => `<tr><td>${fmtDay(a.date)}</td><td>${esc(a.time)}</td><td>${esc(a.name)}</td><td>${esc(Store.outlet(a.outlet).short)}</td><td>${isLate(a) ? '<span class="pill warn">added late</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nothing here.</td></tr>'}</tbody></table></div></section>`;
+      <section class="panel"><h2>${tx('Who worked how many days')}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Name')}</th><th>${tx('Where')}</th><th class="r">${tx('Days punched in')}</th><th>${tx('Last punch-in')}</th></tr></thead><tbody>
+      ${plist.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(tx(Store.outlet(p.o).short))}</td><td class="r">${p.days.size}</td><td>${fmtDay(p.last.slice(0, 10))} ${p.last.slice(10)}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">${tx('No punch-ins in this period.')}</td></tr>`}</tbody></table></div></section>
+      <section class="panel"><h2>${tx('Punch-in log')}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Day')}</th><th>${tx('Time')}</th><th>${tx('Name')}</th><th>${tx('Where')}</th><th></th></tr></thead><tbody>
+      ${log.map(a => `<tr><td>${fmtDay(a.date)}</td><td>${esc(a.time)}</td><td>${esc(a.name)}</td><td>${esc(tx(Store.outlet(a.outlet).short))}</td><td>${isLate(a) ? `<span class="pill warn">${tx('added late')}</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">${tx('Nothing here.')}</td></tr>`}</tbody></table></div></section>`;
     wireFilters(drawAttendance);
   }
 

@@ -37,9 +37,9 @@ const Safe = (() => {
 
   /* Photo files: images only, 10 MB at most. Returns an error message or ''. */
   function photoProblem(file) {
-    if (!file) return 'No photo chosen.';
-    if (!/^image\/(jpeg|png|webp|gif|bmp|heic|heif)$/i.test(file.type || '')) return 'That file is not a photo. Please pick a JPG or PNG.';
-    if (file.size > LIM.photoBytes) return 'That photo is over 10 MB. Please pick a smaller one.';
+    if (!file) return tx('No photo chosen.');
+    if (!/^image\/(jpeg|png|webp|gif|bmp|heic|heif)$/i.test(file.type || '')) return tx('That file is not a photo. Please pick a JPG or PNG.');
+    if (file.size > LIM.photoBytes) return tx('That photo is over 10 MB. Please pick a smaller one.');
     return '';
   }
 

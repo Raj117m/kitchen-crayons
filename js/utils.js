@@ -15,17 +15,17 @@ const inr = n => (n < 0 ? '-' : '') + '₹' + Math.round(Math.abs(n)).toLocaleSt
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const fmtDay = s => { const [y, m, d] = s.split('-').map(Number); return `${DOW[new Date(y, m - 1, d).getDay()]} ${d} ${MON[m - 1]}`; };
-const shortDay = s => { const [, m, d] = s.split('-').map(Number); return `${d} ${MON[m - 1]}`; };
+const _hi = () => typeof I18N !== 'undefined' && I18N.lang === 'hi';
+const fmtDay = s => { const [y, m, d] = s.split('-').map(Number); const w = new Date(y, m - 1, d).getDay(); return _hi() ? `${I18N.DOW[w]} ${d} ${I18N.MON[m - 1]}` : `${DOW[w]} ${d} ${MON[m - 1]}`; };
+const shortDay = s => { const [, m, d] = s.split('-').map(Number); return `${d} ${(_hi() ? I18N.MON : MON)[m - 1]}`; };
 const tsToDate = ts => ymd(new Date(ts));
 const num = v => { const n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
 
+/* Labels are getters so they follow the language switch (js/i18n.js). */
 const SLOTS = [
-  { id: 'morning', label: 'Morning', hint: 'before 12' },
-  { id: 'afternoon', label: 'Afternoon', hint: '12 to 4' },
-  { id: 'evening', label: 'Evening', hint: '4 to 9' },
-  { id: 'night', label: 'Night', hint: 'after 9' },
-];
+  ['morning', 'Morning', 'before 12'], ['afternoon', 'Afternoon', '12 to 4'],
+  ['evening', 'Evening', '4 to 9'], ['night', 'Night', 'after 9'],
+].map(([id, l, h]) => ({ id, get label() { return tx(l); }, get hint() { return tx(h); } }));
 const slotLabel = id => (SLOTS.find(s => s.id === id) || {}).label || id;
 const currentSlot = () => { const h = new Date().getHours(); return h < 12 ? 'morning' : h < 16 ? 'afternoon' : h < 21 ? 'evening' : 'night'; };
 
