@@ -10,6 +10,11 @@
  *  - A few entries saved 1-2 days late
  */
 const Seed = {
+  /* Commission per item sold, in rupees. The owner can change these in the dashboard (Commission tab). */
+  staff() {
+    return [['swami', 'Ravi', 4], ['swami', 'Sunita', 2], ['kitchen', 'Imran', 4], ['kitchen', 'Pooja', 2]]
+      .map(([outlet, name, rate]) => ({ id: uid(), outlet, name, rate }));
+  },
   make() {
     let s = 20261204;
     const rnd = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -27,6 +32,8 @@ const Seed = {
       { id: 'm7', name: 'Masala Chai', price: 20, img: null, active: true, outlet: false },
     ];
     const sales = [], purchases = [], attendance = [], bills = [];
+    const staff = Seed.staff();
+    const rateOf = (o, n) => (staff.find(x => x.outlet === o && x.name === n) || {}).rate || 0;
 
     const cfg = {
       swami: {
@@ -89,7 +96,7 @@ const Seed = {
               let q = Math.round(c.base[itemId] * c.slots[slot] * mult * (0.75 + rnd() * 0.5));
               if (q <= 0) continue;
               const it = menu.find(m => m.id === itemId);
-              sales.push({ id: uid(), outlet: oid, date, slot, itemId, itemName: it.name, qty: q, price: it.price, by: byName, ts: tsS });
+              sales.push({ id: uid(), outlet: oid, date, slot, itemId, itemName: it.name, qty: q, price: it.price, by: byName, comm: rateOf(oid, byName), ts: tsS });
             }
           }
         }
@@ -109,6 +116,6 @@ const Seed = {
         }
       }
     }
-    return { v: 1, menu, sales, purchases, attendance, bills, seededOn: T };
+    return { v: 1, menu, sales, purchases, attendance, bills, staff, seededOn: T };
   },
 };

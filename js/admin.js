@@ -1,5 +1,5 @@
 /*
- * Founder admin. Four tabs: Dashboard, Menu, Records, Attendance.
+ * Founder admin. Tabs: Dashboard, Menu, Records, Attendance, Commission, Invoice.
  * Dashboard numbers are computed straight from the Store (sales, purchases, attendance
  * from BOTH modules), filtered by date range and outlet.
  *   Revenue  = sum of (qty x price at the time of sale)
@@ -10,13 +10,13 @@ function renderAdmin(root, tab) {
   if (!Lock.isOpen()) return Lock.render(root, () => route());   // owner PIN first (js/lock.js)
   const cleanups = [];
   const f = { range: localStorage.getItem('kod.range') || '7', outlet: localStorage.getItem('kod.outlet') || 'all' };
-  tab = ['dashboard', 'menu', 'records', 'attendance'].includes(tab) ? tab : 'dashboard';
+  tab = ['dashboard', 'menu', 'records', 'attendance', 'commission', 'invoice'].includes(tab) ? tab : 'dashboard';
 
   root.innerHTML = `
   <header class="a-top"><div class="a-top-in">
    <div class="a-row"><a class="back" href="#/">${tx('‹ Home')}</a><h1 data-split>${tx('Owner dashboard')}</h1><span class="demo-tag">${tx('Demo data')}</span><button class="lock-btn" id="a-lock" title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
    <nav class="tabs" aria-label="${tx('Owner sections')}">
-    ${[['dashboard', 'Dashboard'], ['menu', 'Menu'], ['records', 'Records'], ['attendance', 'Attendance']].map(([id, l]) =>
+    ${[['dashboard', 'Dashboard'], ['menu', 'Menu'], ['records', 'Records'], ['attendance', 'Attendance'], ['commission', 'Commission'], ['invoice', 'Invoice']].map(([id, l]) =>
       `<a class="tab${id === tab ? ' on' : ''}" href="#/admin/${id}" ${id === tab ? 'aria-current="page"' : ''}>${tx(l)}</a>`).join('')}
    </nav></div></header>
   <div class="a-main" id="a-body"></div>
@@ -87,7 +87,7 @@ function renderAdmin(root, tab) {
   function drawDashboard() {
     const S = slice(), d = Store.d;
     const R = rev(S.sales), E = exp(S.buys), P = R - E, margin = R ? P / R * 100 : 0;
-    const units = S.sales.reduce((a, r) => a + r.qty, 0);
+    const units = S.sales.reduce((a, r) => a + r.qty, 0), C = Commission.total(S.sales);
 
     // per-day
     const days = []; for (let x = S.from; x <= S.to; x = addDays(x, 1)) days.push(x);
@@ -121,7 +121,12 @@ function renderAdmin(root, tab) {
       <div class="kpi"><div class="kl">${tx('Revenue')}</div><div class="kv" data-count="${R}" data-fmt="inr">${inr(R)}</div><div class="ks">${tx('{n} items sold', { n: units })}</div></div>
       <div class="kpi"><div class="kl">${tx('Expenses (raw materials)')}</div><div class="kv" data-count="${E}" data-fmt="inr">${inr(E)}</div><div class="ks">${R ? tx('{p}% of revenue', { p: (E / R * 100).toFixed(0) }) : '–'}</div></div>
       <div class="kpi ${P >= 0 ? 'profit' : 'loss'}"><div class="kl">${tx(P >= 0 ? 'Profit' : 'Loss')}</div><div class="kv" data-count="${P}" data-fmt="inr">${inr(P)}</div><div class="ks">${R ? tx('{p}% margin', { p: margin.toFixed(1) }) : '–'}</div></div>
+      <div class="kpi"><div class="kl">${tx('Commission to pay')}</div><div class="kv" data-count="${C}" data-fmt="inr">${inr(C)}</div><div class="ks">${tx('Profit after commission: {a}', { a: inr(P - C) })}</div></div>
     </section>
+
+    <section class="panel"><h2>${tx('Reports')} <span class="muted">${tx('PDF, made on this device')}</span></h2>
+      <div class="btn-row"><button class="btn" id="rp-w">${tx('Weekly report (PDF)')}</button><button class="btn btn-ghost" id="rp-m">${tx('Monthly report (PDF)')}</button></div>
+      <p class="muted small">${tx('Weekly = the last 7 days. Monthly = the last 30 days. Both places together, with each one shown, plus best sellers, busy times, commission and the checks below.')}</p></section>
 
     ${f.outlet === 'all' ? `<section class="panel"><h2>${tx('Outlet vs cloud kitchen')}</h2><div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>${tx('Where')}</th><th class="r">${tx('Revenue')}</th><th class="r">${tx('Expenses')}</th><th class="r">${tx('Profit / loss')}</th><th class="r">${tx('Cost % of sales')}</th><th class="r">${tx('Days worked')}</th><th class="r">${tx('Late entries')}</th></tr></thead>
@@ -145,6 +150,8 @@ function renderAdmin(root, tab) {
       </section>
     </div>`;
     wireFilters(drawDashboard);
+    $('#rp-w', body).onclick = () => Report.download(7, findLeaks);
+    $('#rp-m', body).onclick = () => Report.download(30, findLeaks);
   }
 
   /* Checks for places money can go missing. Each returns something worth asking a person about. */
@@ -245,9 +252,27 @@ function renderAdmin(root, tab) {
     wireFilters(drawAttendance);
   }
 
-  const draw = { dashboard: drawDashboard, menu: drawMenu, records: drawRecords, attendance: drawAttendance }[tab];
+  /* ---------- COMMISSION ---------- */
+  function drawCommission() {
+    const S = slice();
+    body.innerHTML = filterBar() + `
+      <section class="panel"><h2>${tx('Commission to pay')}</h2>
+        <p class="muted">${tx('Items sold × rate per item, for each person. Example: 120 items × ₹4 = ₹480.')}</p>
+        ${Commission.table(S.sales)}</section>
+      <section class="panel"><h2>${tx('Commission rates')} <span class="muted">${tx('you decide who gets how much per item')}</span></h2><div id="cm-ed"></div></section>`;
+    wireFilters(drawCommission);
+    Commission.editor($('#cm-ed', body), S.sales, drawCommission);
+  }
+
+  /* ---------- INVOICE ---------- */
+  function drawInvoice() {
+    body.innerHTML = `<section class="panel"><h2>${tx('Invoice')} <span class="muted">${tx('PDF for the customer, to send on WhatsApp')}</span></h2><div id="inv-root"></div></section>`;
+    cleanups.push(InvoiceUI.render($('#inv-root', body), { bizEdit: true }));
+  }
+
+  const draw = { commission: drawCommission, invoice: drawInvoice, dashboard: drawDashboard, menu: drawMenu, records: drawRecords, attendance: drawAttendance }[tab];
   draw();
   // Keep numbers fresh if another tab/screen changes data (menu editor manages itself).
-  if (tab !== 'menu') cleanups.push(Store.on(src => { if (src !== 'admin') draw(); }));
+  if (tab !== 'menu' && tab !== 'invoice') cleanups.push(Store.on(src => { if (src !== 'admin') draw(); }));
   return () => cleanups.forEach(c => c && c());
 }

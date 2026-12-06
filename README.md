@@ -30,6 +30,12 @@ One admin app and two simple worker screens. All three read and write the same d
 
 **How the numbers are worked out:** Revenue = quantity × the price at the time of the sale (later price changes do not rewrite history). Expenses = raw-material purchases entered by workers. Profit = revenue − expenses. Rent, wages, gas and other costs are not included yet.
 
+**Commission.** Each person gets a rupee amount per item sold (the demo has ₹4 for one person and ₹2 for another at each place). Commission to pay = items sold × that person's rate, worked out by itself from the sales they entered, shown on the dashboard and in the Commission tab. The owner adds, changes and removes people and rates there. The rate is saved on each sale when it is saved, so a later rate change never rewrites pay that was already worked out.
+
+**PDF reports.** The dashboard has a Weekly (last 7 days) and a Monthly (last 30 days) button. One tap makes a PDF on the device: totals, each place, day-by-day chart, best sellers, busy times, commission and the money-leak checks. English or Hindi, whichever is on.
+
+**Invoices.** The cloud kitchen screen (and the owner's Invoice tab) makes a PDF invoice: pick items from the menu, add an extra charge or discount, type the customer's name, tap Create. On a phone, "Send on WhatsApp" opens the share sheet with the PDF attached; on a computer it downloads, with a button to open the customer's WhatsApp chat. The business name (Kitchen Crayons, by Roshni Dani) and details are set by the owner in the Invoice tab. Customer name and phone are not saved; only the invoice counter is.
+
 ## Look and motion
 
 Light "warm daylight" theme: cream background, frosted-glass panels over a faint, blurred food photo, saffron for actions, green for money in, red for alerts. Motion is written as one spec at the top of `css/style.css` (one easing curve, fixed timings) and run by `js/motion.js`: word-by-word headline entrances, cards that rise in as you scroll, numbers that count up to the exact value, chart bars that grow, a wipe between screens, a light that follows the pointer over glass, button ripples, and a small burst when someone punches in. Built to stay smooth on cheap phones: scrolling is the browser's own, only top-level panels are frosted, nothing moves behind the glass, and animations use only fade and slide. Everything switches off when the device asks for reduced motion.
@@ -82,7 +88,11 @@ credits.html      photo credits and licences
 js/menu.js        menu grid + editor, used by Admin and Cloud Kitchen
 js/ocr.js         bill photo reading (Tesseract.js) + mock bill
 js/worker.js      the worker screen (used for both Swami and Cloud Kitchen)
-js/admin.js       dashboard, menu, records, attendance
+js/admin.js       dashboard, menu, records, attendance, commission, invoice
+js/commission.js  per-person rate per item, what to pay, the owner's controls
+js/pdf.js         makes PDF files on the device (no library)
+js/report.js      weekly and monthly report PDF
+js/invoice.js     invoice maker and PDF
 js/motion.js      animations and screen transitions
 js/guard.js       security checks: frame block, data check, input limits
 js/lock.js        owner PIN lock for the dashboard

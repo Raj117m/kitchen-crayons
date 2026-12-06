@@ -26,6 +26,7 @@ const Store = (() => {
     const ok = Safe.check(raw, OUTLETS.map(o => o.id), SLOTS.map(s => s.id));
     if (!ok) { data = Seed.make(); persist(); return; }
     data = ok.data;
+    if (!data.staff) { data.staff = Seed.staff(); persist(); }   // data saved before commissions existed
     if (ok.dropped) { persist(); setTimeout(() => toast(txp(ok.dropped, '{n} damaged entry was skipped', '{n} damaged entries were skipped'), 'err'), 400); }
   }
   function emit(src) { subs.forEach(f => f(src)); }

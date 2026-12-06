@@ -1,4 +1,4 @@
-/* Tiny hash router: #/  #/outlet  #/kitchen  #/admin[/dashboard|menu|records|attendance] */
+/* Tiny hash router: #/  #/outlet  #/kitchen  #/admin[/dashboard|menu|records|attendance|commission|invoice] */
 let _cleanup = null;
 const BACKDROP = { home: 'hero-outlet', outlet: 'hero-outlet', kitchen: 'hero-kitchen', admin: 'pav-bhaji' };
 

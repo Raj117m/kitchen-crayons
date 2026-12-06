@@ -65,6 +65,12 @@ function renderWorker(root, outletId) {
     <div id="m-view"></div><div id="m-edit" hidden></div>
   </section>` : ''}
 
+  ${isKitchen ? `<section class="sec" id="c-inv">
+    ${H(5, 'Invoice')}
+    <p class="hint">${tx('Make a PDF invoice for a customer and send it on WhatsApp.')}</p>
+    <div id="inv-root"></div>
+  </section>` : ''}
+
   <section class="sec" id="c-recent">${H('', 'Last 7 days')}<div id="r-body"></div></section>
   <footer class="foot">${creditsLine()}</footer>`;
 
@@ -168,8 +174,8 @@ function renderWorker(root, outletId) {
     const name = needName(); if (!name) return;
     const items = Store.itemsFor(outletId).filter(m => (st.qty[m.id] || 0) > 0);
     if (!items.length) { toast(tx('Enter at least one item sold'), 'err'); return; }
-    const ts = Date.now();
-    Store.addMany('sales', items.map(m => ({ outlet: outletId, date: st.saleDate, slot: st.saleSlot, itemId: m.id, itemName: m.name, qty: st.qty[m.id], price: m.price, by: name, ts })), 'worker');
+    const ts = Date.now(), comm = Commission.rateOf(outletId, name);   // rate is kept on each sale, so a later rate change never rewrites old pay
+    Store.addMany('sales', items.map(m => ({ outlet: outletId, date: st.saleDate, slot: st.saleSlot, itemId: m.id, itemName: m.name, qty: st.qty[m.id], price: m.price, by: name, comm, ts })), 'worker');
     st.qty = {}; drawSaleRows(); drawSaleSaved(); drawRecent();
     toast(tx('Sales saved for {d}', { d: fmtDay(st.saleDate) }));
   };
@@ -247,6 +253,9 @@ function renderWorker(root, outletId) {
     cleanups.push(MenuUI.editor(edit));
     tog.onclick = () => { const on = edit.hidden; edit.hidden = !on; view.hidden = on; tog.textContent = tx(on ? 'Done' : 'Edit menu'); if (!on) MenuUI.grid(view); };
   }
+
+  /* ---------- 5. invoice (cloud kitchen only) ---------- */
+  if (isKitchen) cleanups.push(InvoiceUI.render($('#inv-root', root)));
 
   /* ---------- recent days overview (shows gaps so they can be filled in) ---------- */
   function drawRecent() {
