@@ -1,17 +1,18 @@
 /*
- * Motion, kept small on purpose:
+ * Motion. Everything here is transform + opacity (or a plain step), so it stays smooth on cheap phones.
  *   - page change: a field of pixel blocks flashes in at random, the new screen is put in
- *     underneath, the blocks flash out (the same "tile cut" idea as the Moko demo). Plain CSS
- *     steps, no blur, nothing smooth to stutter. The swap runs on its own timer, so a slow
- *     phone can never be left on a half-changed page.
- *   - the soft background photo, a tiny bump on the + and - buttons, a small celebration on punch-in.
- * Everything else is still. Skipped entirely under "reduce motion".
+ *     underneath, the blocks flash out (the "tile cut" idea from the Moko demo). The swap runs on
+ *     its own timer, so a slow phone can never be left on a half-changed page.
+ *   - after a screen is drawn: cards rise in one after another (CSS, see css/style.css); owner tabs
+ *     slide sideways on a phone; numbers roll up to the exact value.
+ *   - small: a bump on the + and - buttons, a burst on punch-in.
+ * All of it is skipped under "reduce motion".
  */
 const Motion = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const px = document.getElementById('px');
-  const COLOURS = ['#EE6A12', '#EE6A12', '#EE6A12', '#F58A3D', '#C95606'];
-  let first = true, busy = false, pending = null;
+  const COLOURS = ['#FD6D03', '#FD6D03', '#FD6D03', '#FFC93C', '#B84A00'];
+  let first = true, busy = false, pending = null, enterT = 0;
 
   function jumpTop() { window.scrollTo(0, 0); }
 
@@ -37,13 +38,25 @@ const Motion = (() => {
     }, 360);
   }
 
-  function setBackdrop(src) {
-    const box = document.getElementById('bg'); if (!box) return;
-    const old = box.querySelector('img');
-    if (old && old.getAttribute('src') === src) return;
-    const img = new Image(); img.alt = ''; img.src = src; img.className = 'out';
-    box.prepend(img);
-    img.onload = () => { requestAnimationFrame(() => img.classList.remove('out')); if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 900); } };
+  /* flags the screen for ~1s so its parts animate in; dir: 0 = normal, 1 = owner tab moved on, -1 = moved back */
+  function entered(app, dir) {
+    if (reduce) return;
+    clearTimeout(enterT);
+    app.classList.remove('enter', 'slide-l', 'slide-r');
+    void app.offsetWidth;
+    app.classList.add(dir === 0 ? 'enter' : dir > 0 ? 'slide-l' : 'slide-r');
+    enterT = setTimeout(() => app.classList.remove('enter', 'slide-l', 'slide-r'), 1100);
+  }
+
+  function countUp(root) {
+    if (reduce) return;
+    root.querySelectorAll('[data-count]').forEach(el => {
+      const to = parseFloat(el.dataset.count); if (!isFinite(to)) return;
+      const final = el.textContent, t0 = performance.now(), dur = 700;
+      const step = now => { const p = Math.min(1, (now - t0) / dur); el.textContent = p >= 1 ? final : inr(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+      setTimeout(() => { el.textContent = final; }, dur + 120);   // always land on the exact value
+    });
   }
 
   document.addEventListener('click', e => {
@@ -56,7 +69,7 @@ const Motion = (() => {
   function burst(el) {
     if (reduce || !el) return;
     const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const colours = ['#12945B', '#EE6A12', '#FFB23E', '#D23A2E'];
+    const colours = ['#14803C', '#FD6D03', '#FFC93C', '#D6322B'];
     for (let i = 0; i < 20; i++) {
       const p = document.createElement('i'); p.className = 'burst';
       const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 110;
@@ -65,5 +78,5 @@ const Motion = (() => {
     }
   }
 
-  return { transition, setBackdrop, burst, jumpTop };
+  return { transition, entered, countUp, burst, jumpTop };
 })();

@@ -36,9 +36,15 @@ One admin app and two simple worker screens. All three read and write the same d
 
 **Invoices.** The cloud kitchen screen (and the owner's Invoice tab) makes a PDF invoice: pick items from the menu, add an extra charge or discount, type the customer's name, tap Create. On a phone, "Send on WhatsApp" opens the share sheet with the PDF attached; on a computer it downloads, with a button to open the customer's WhatsApp chat. The business name (Kitchen Crayons, by Roshni Dani) and details are set by the owner in the Invoice tab. Customer name and phone are not saved; only the invoice counter is.
 
-## Look and motion
+## Look and layout
 
-Light "warm daylight" theme: cream background, frosted-glass panels over a faint food photo, saffron for actions, green for money in, red for alerts. Kept plain on purpose: a three-button home screen, five owner tabs (Dashboard, Commission, Menu, Invoice, Records, where Records holds Sales, Raw materials and Attendance), no animated reveals. The only motion is the page change: a field of pixel blocks flashes in at random, the new screen is put in underneath, and the blocks flash out (the same tile-cut idea as the Moko demo), plus a small celebration on punch-in. It is switched off when the device asks for reduced motion.
+"Street poster" look: warm paper background with a faint dot grid, thick dark outlines, hard offset shadows, orange and yellow for actions, green for money in, red for alerts. Buttons press down when tapped. Fonts (Bricolage Grotesque for headings, Plus Jakarta Sans for text) are self-hosted in `assets/fonts/`.
+
+It is two layouts, not one shrunk down. On a **phone** (under 900px) everything is one column with big buttons: the owner gets a bottom tab bar and tabs slide sideways, staff get a bottom bar that jumps between their steps and follows the scroll, and the how-it-works cards swipe sideways. On a **laptop** the owner gets a left sidebar and a two-column dashboard with four numbers across the top, staff get a two-column screen (punch in and sales on the left, raw materials on the right), and the home page puts the three buttons beside the headline.
+
+**Explain mode (for pitching).** The yellow "Explain" button (top right, on every screen) turns on numbered pins on the parts of the screen. A note says what it is, why it is there and what the owner gets. On a phone the note is a sheet from the bottom; on a laptop it is a drawer on the right. English and Hindi.
+
+Motion is kept light and runs on transforms only: cards rise in one after another, numbers roll up, owner tabs slide, and the page change is a field of pixel blocks (the tile-cut idea from the Moko demo). Switched off when the device asks for reduced motion.
 
 ## Security
 
@@ -94,6 +100,8 @@ js/pdf.js         makes PDF files on the device (no library)
 js/report.js      weekly and monthly report PDF
 js/invoice.js     invoice maker and PDF
 js/motion.js      animations and screen transitions
+js/explain.js     Explain mode: pins and notes for each screen
+assets/fonts/     self-hosted fonts (OFL)
 js/guard.js       security checks: frame block, data check, input limits
 js/lock.js        owner PIN lock for the dashboard
 SECURITY.md       what is protected and what is not

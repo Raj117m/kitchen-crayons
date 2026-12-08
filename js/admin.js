@@ -13,19 +13,30 @@ function renderAdmin(root, tab) {
   tab = ['dashboard', 'menu', 'records', 'attendance', 'commission', 'invoice'].includes(tab) ? tab : 'dashboard';
 
   const navTab = tab === 'attendance' ? 'records' : tab;   // attendance lives inside Records
+  const TABS = [['dashboard', 'Dashboard', 'grid'], ['commission', 'Commission', 'pay'], ['menu', 'Menu', 'menu'], ['invoice', 'Invoice', 'doc'], ['records', 'Records', 'list']];
+  const link = ([id, l, ic]) => `<a href="#/admin/${id}" class="${id === navTab ? 'on' : ''}" ${id === navTab ? 'aria-current="page"' : ''}>${ICON[ic]}<span>${tx(l)}</span></a>`;
   root.innerHTML = `
-  <header class="a-top"><div class="a-top-in">
-   <div class="a-row"><a class="back" href="#/">${tx('‹ Home')}</a><h1 data-split>${tx('Owner dashboard')}</h1><span class="demo-tag">${tx('Demo data')}</span><button class="lock-btn" id="a-lock" title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
-   <nav class="tabs" aria-label="${tx('Owner sections')}">
-    ${[['dashboard', 'Dashboard'], ['commission', 'Commission'], ['menu', 'Menu'], ['invoice', 'Invoice'], ['records', 'Records']].map(([id, l]) =>
-      `<a class="tab${id === navTab ? ' on' : ''}" href="#/admin/${id}" ${id === navTab ? 'aria-current="page"' : ''}>${tx(l)}</a>`).join('')}
-   </nav></div></header>
-  <div class="a-main" id="a-body"></div>
-  <div class="a-main" id="a-pin" hidden></div>
-  <footer class="a-foot"><button class="linklike" id="a-reset">${tx('Reset demo data')}</button><button class="linklike" id="a-pinbtn">${tx('Change owner PIN')}</button>
-    <span>${tx('Data lives only in this browser. Nothing is uploaded.')}</span>${creditsLine()}</footer>`;
+  <div class="a-shell">
+   <aside class="a-side">
+    <div class="a-brand"><i>K&amp;O</i><span>${tx('Kitchen & Outlet Control')}</span></div>
+    <nav class="a-nav" aria-label="${tx('Owner sections')}">${TABS.map(link).join('')}</nav>
+    <div class="grow"></div>
+    <a class="back" href="#/">${tx('‹ Home')}</a>
+    <button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button>
+   </aside>
+   <div class="a-wrap">
+    <header class="a-top"><div class="a-top-in">
+     <div class="a-row"><a class="back" href="#/">${tx('‹ Home')}</a><h1>${tx(({ dashboard: 'Owner dashboard', commission: 'Commission', menu: 'Menu', invoice: 'Invoice', records: 'Records', attendance: 'Records' })[tab])}</h1><span class="demo-tag">${tx('Demo data')}</span><button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
+    </div></header>
+    <div class="a-main" id="a-body"></div>
+    <div class="a-main" id="a-pin" hidden></div>
+    <footer class="a-foot"><button class="linklike" id="a-reset">${tx('Reset demo data')}</button><button class="linklike" id="a-pinbtn">${tx('Change owner PIN')}</button>
+     <span>${tx('Data lives only in this browser. Nothing is uploaded.')}</span>${creditsLine()}</footer>
+   </div>
+   <nav class="a-bar" aria-label="${tx('Owner sections')}">${TABS.map(link).join('')}</nav>
+  </div>`;
   const body = $('#a-body', root);
-  $('#a-lock', root).onclick = () => Lock.lock();
+  $$('[data-lock]', root).forEach(b => { b.onclick = () => Lock.lock(); });
   $('#a-pinbtn', root).onclick = () => { const el = $('#a-pin', root); if (el.hidden) { Lock.changeForm(el); $('#pin-new', el).focus(); } else { el.hidden = true; el.innerHTML = ''; } };
   $('#a-reset', root).onclick = () => { if (confirm(tx('Replace everything with fresh sample data? Your entries will be lost.'))) { Store.reset('admin'); toast(tx('Demo data reset')); route(); } };
 
@@ -63,7 +74,7 @@ function renderAdmin(root, tab) {
   function sellers(rows) {
     const max = Math.max(1, ...rows.map(([, i]) => i.q));
     const pic = n => { const m = Store.d.menu.find(x => x.name === n); return MenuArt.src(m || { name: n }); };
-    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(txn(n))}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:linear-gradient(90deg,#EE6A12,#FFA94D)"></i></span></div><span class="bv">${tx('{n} sold', { n: i.q })}</span></div>`).join('')}</div>`;
+    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(txn(n))}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:#FD6D03"></i></span></div><span class="bv">${tx('{n} sold', { n: i.q })}</span></div>`).join('')}</div>`;
   }
   function trendChart(days, byDate) {
     if (!days.length) return '';
@@ -73,15 +84,15 @@ function renderAdmin(root, tab) {
     const gw = iw / days.length, bw = Math.min(18, gw * .36);
     const y = v => T + ih - v / nice * ih;
     let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${tx('Revenue and expenses per day')}">`;
-    for (let i = 0; i <= 5; i++) { const v = nice / 5 * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(70,40,15,.08)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`; }
+    for (let i = 0; i <= 5; i++) { const v = nice / 5 * i; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(29,27,38,.1)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`; }
     days.forEach((d, i) => {
       const cx = L + gw * i + gw / 2, r = byDate[d];
       s += `<g><title>${tx(r.rev - r.exp >= 0 ? '{d}: sales {a}, spent {b}, profit {c}' : '{d}: sales {a}, spent {b}, loss {c}', { d: fmtDay(d), a: inr(r.rev), b: inr(r.exp), c: inr(Math.abs(r.rev - r.exp)) })}</title>
-        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="3" fill="#1FA971" class="b" style="--i:${i}"/>
-        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="3" fill="#EE6A12" class="b" style="--i:${i}"/></g>`;
+        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="3" fill="#14A65A" class="b" style="--i:${i}"/>
+        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="3" fill="#FD6D03" class="b" style="--i:${i}"/></g>`;
       if (days.length <= 16 || i % Math.ceil(days.length / 14) === 0) s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" class="ax">${shortDay(d)}</text>`;
     });
-    return s + `</svg><div class="legend"><span><i style="background:#1FA971"></i>${tx('Sales')}</span><span><i style="background:#EE6A12"></i>${tx('Raw materials spent')}</span></div>`;
+    return s + `</svg><div class="legend"><span><i style="background:#14A65A"></i>${tx('Sales')}</span><span><i style="background:#FD6D03"></i>${tx('Raw materials spent')}</span></div>`;
   }
 
   /* ---------- DASHBOARD ---------- */
@@ -125,32 +136,32 @@ function renderAdmin(root, tab) {
       <div class="kpi"><div class="kl">${tx('Commission to pay')}</div><div class="kv" data-count="${C}" data-fmt="inr">${inr(C)}</div><div class="ks">${tx('Profit after commission: {a}', { a: inr(P - C) })}</div></div>
     </section>
 
-    <section class="panel"><h2>${tx('Reports')} <span class="muted">${tx('PDF, made on this device')}</span></h2>
+    <div class="dgrid">
+    <section class="panel wide" id="p-reports"><h2>${tx('Reports')} <span class="muted">${tx('PDF, made on this device')}</span></h2>
       <div class="btn-row"><button class="btn" id="rp-w">${tx('Weekly report (PDF)')}</button><button class="btn btn-ghost" id="rp-m">${tx('Monthly report (PDF)')}</button></div>
       <p class="muted small">${tx('Weekly = the last 7 days. Monthly = the last 30 days. Both places together, with each one shown, plus best sellers, busy times, commission and the checks below.')}</p></section>
 
-    ${f.outlet === 'all' ? `<section class="panel"><h2>${tx('Outlet vs cloud kitchen')}</h2><div class="tbl-wrap"><table class="tbl">
+    ${f.outlet === 'all' ? `<section class="panel wide" id="p-outlets"><h2>${tx('Outlet vs cloud kitchen')}</h2><div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>${tx('Where')}</th><th class="r">${tx('Revenue')}</th><th class="r">${tx('Expenses')}</th><th class="r">${tx('Profit / loss')}</th><th class="r">${tx('Cost % of sales')}</th><th class="r">${tx('Days worked')}</th><th class="r">${tx('Late entries')}</th></tr></thead>
       <tbody>${perOutlet.map(x => `<tr><td>${esc(tx(x.o.short))}</td><td class="r">${inr(x.r)}</td><td class="r">${inr(x.e)}</td><td class="r ${x.p >= 0 ? 'pos' : 'neg'}">${inr(x.p)}</td><td class="r">${x.r ? x.cost.toFixed(0) + '%' : '–'}</td><td class="r">${x.att}</td><td class="r">${x.late}</td></tr>`).join('')}
       <tr class="sum"><td>${tx('Combined')}</td><td class="r">${inr(R)}</td><td class="r">${inr(E)}</td><td class="r ${P >= 0 ? 'pos' : 'neg'}">${inr(P)}</td><td class="r">${R ? (E / R * 100).toFixed(0) + '%' : '–'}</td><td class="r"></td><td class="r">${perOutlet.reduce((a, x) => a + x.late, 0)}</td></tr></tbody></table></div></section>` : ''}
 
-    <section class="panel"><h2>${tx('Where money may be leaking')} ${leaks.length ? `<span class="badge">${leaks.length}</span>` : ''}</h2>
+    <section class="panel" id="p-leaks"><h2>${tx('Where money may be leaking')} ${leaks.length ? `<span class="badge">${leaks.length}</span>` : ''}</h2>
       ${leaks.length ? '<div class="leaks">' + leaks.map(l => `<details class="leak ${l.sev}"><summary><span class="sev">${tx({ high: 'Check', med: 'Ask', low: 'Note' }[l.sev])}</span><span class="lt">${l.title}</span><span class="la">${l.amount ? inr(l.amount) : ''}</span></summary><div class="ld">${l.detail}</div></details>`).join('') + '</div>' : `<p class="muted">${tx('Nothing unusual in this period.')}</p>`}
       <p class="muted small">${tx('These are checks, not proof. They point to days worth asking about.')}</p></section>
 
-    <section class="panel"><h2>${tx('Sales vs spend, day by day')}</h2>${R || E ? trendChart(chartDays, byDate) : `<p class="muted">${tx('No entries in this period.')}</p>`}</section>
+    <section class="panel" id="p-trend"><h2>${tx('Sales vs spend, day by day')}</h2>${R || E ? trendChart(chartDays, byDate) : `<p class="muted">${tx('No entries in this period.')}</p>`}</section>
 
-    <div class="two-col">
-      <section class="panel"><h2>${tx('Best sellers')}</h2>
+    <section class="panel" id="p-sellers"><h2>${tx('Best sellers')}</h2>
         ${itemRows.length ? `<p class="callout">${tx('<b>{n}</b> sells the most: {q} sold, {a}.', { n: esc(txn(itemRows[0][0])), q: itemRows[0][1].q, a: inr(itemRows[0][1].a) })}</p>` + sellers(itemRows) : `<p class="muted">${tx('No sales in this period.')}</p>`}
       </section>
-      <section class="panel"><h2>${tx('When things sell')}</h2>
-        ${itemRows.length ? `<p class="callout">${tx('Busiest: <b>{s}</b> ({h}) with {n} items', { s: topSlot.label, h: topSlot.hint, n: slotUnits[topSlot.id] })}</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => tx('{n} sold', { n: v }), 'linear-gradient(90deg,#5B9BE0,#1FA971)') : `<p class="muted">${tx('No sales in this period.')}</p>`}
-        ${itemRows.length ? `<details class="more"><summary>${tx('Item by time of day')}</summary><div class="heat"><table class="tbl small-t"><thead><tr><th>${tx('Item')}</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(txn(n))}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(238,106,18,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+    <section class="panel" id="p-when"><h2>${tx('When things sell')}</h2>
+        ${itemRows.length ? `<p class="callout">${tx('Busiest: <b>{s}</b> ({h}) with {n} items', { s: topSlot.label, h: topSlot.hint, n: slotUnits[topSlot.id] })}</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => tx('{n} sold', { n: v }), '#2858C3') : `<p class="muted">${tx('No sales in this period.')}</p>`}
+        ${itemRows.length ? `<details class="more"><summary>${tx('Item by time of day')}</summary><div class="heat"><table class="tbl small-t"><thead><tr><th>${tx('Item')}</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(txn(n))}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(253,109,3,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="muted small">${tx('Time comes from the part of the day the worker picked when saving sales.')}</p></details>` : ''}
       </section>
     </div>`;
-    wireFilters(drawDashboard);
+    wireFilters(drawDashboard); Motion.countUp(body);
     $('#rp-w', body).onclick = () => Report.download(7, findLeaks);
     $('#rp-m', body).onclick = () => Report.download(30, findLeaks);
   }
@@ -204,7 +215,7 @@ function renderAdmin(root, tab) {
 
   /* ---------- MENU ---------- */
   function drawMenu() {
-    body.innerHTML = `<section class="panel"><h2>${tx('Menu')} <span class="muted">${tx('one list for the kitchen and the outlet')}</span></h2>
+    body.innerHTML = `<section class="panel" id="p-menu"><h2>${tx('Menu')} <span class="muted">${tx('one list for the kitchen and the outlet')}</span></h2>
       <p class="muted">${tx("Change a name, price or picture here and it shows on the cloud kitchen screen straight away. “Also sold at Swami outlet” puts the item on the outlet's sales list. Past sales keep the price they were sold at.")}</p>
       <p><a class="btn btn-ghost btn-small" href="#/kitchen" target="_blank" rel="noopener">${tx('Open the cloud kitchen screen')}</a></p>
       <div id="menu-ed"></div></section>`;
@@ -220,7 +231,7 @@ function renderAdmin(root, tab) {
     const S = slice();
     const rows = (recKind === 'sales' ? S.sales : S.buys).slice().sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
     const shown = rows.slice(0, recLimit);
-    body.innerHTML = filterBar() + `<section class="panel">${kindBar()}
+    body.innerHTML = filterBar() + `<section class="panel" id="p-rec">${kindBar()}
       <p class="muted small">${txp(rows.length, '{n} entry. Only the founder can remove an entry here; workers can only add.', '{n} entries. Only the founder can remove an entry here; workers can only add.')}</p>
       <div class="tbl-wrap"><table class="tbl"><thead>${recKind === 'sales'
         ? `<tr><th>${tx('Day')}</th><th>${tx('Where')}</th><th>${tx('Time')}</th><th>${tx('Item')}</th><th class="r">${tx('Qty')}</th><th class="r">${tx('Amount')}</th><th>${tx('By')}</th><th></th></tr>`
@@ -249,7 +260,7 @@ function renderAdmin(root, tab) {
     const plist = Object.values(people).sort((a, b) => b.days.size - a.days.size);
     const log = S.att.slice().sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)).slice(0, 80);
     body.innerHTML = filterBar() + `
-      <section class="panel">${kindBar()}</section>
+      <section class="panel" id="p-rec">${kindBar()}</section>
       <section class="panel"><h2>${tx('Who worked how many days')}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Name')}</th><th>${tx('Where')}</th><th class="r">${tx('Days punched in')}</th><th>${tx('Last punch-in')}</th></tr></thead><tbody>
       ${plist.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(tx(Store.outlet(p.o).short))}</td><td class="r">${p.days.size}</td><td>${fmtDay(p.last.slice(0, 10))} ${p.last.slice(10)}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">${tx('No punch-ins in this period.')}</td></tr>`}</tbody></table></div></section>
       <section class="panel"><h2>${tx('Punch-in log')}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Day')}</th><th>${tx('Time')}</th><th>${tx('Name')}</th><th>${tx('Where')}</th><th></th></tr></thead><tbody>
@@ -261,17 +272,17 @@ function renderAdmin(root, tab) {
   function drawCommission() {
     const S = slice();
     body.innerHTML = filterBar() + `
-      <section class="panel"><h2>${tx('Commission to pay')}</h2>
+      <section class="panel" id="p-comm"><h2>${tx('Commission to pay')}</h2>
         <p class="muted">${tx('Items sold × rate per item, for each person. Example: 120 items × ₹4 = ₹480.')}</p>
         ${Commission.table(S.sales)}</section>
-      <section class="panel"><h2>${tx('Commission rates')} <span class="muted">${tx('you decide who gets how much per item')}</span></h2><div id="cm-ed"></div></section>`;
+      <section class="panel" id="p-rates"><h2>${tx('Commission rates')} <span class="muted">${tx('you decide who gets how much per item')}</span></h2><div id="cm-ed"></div></section>`;
     wireFilters(drawCommission);
     Commission.editor($('#cm-ed', body), S.sales, drawCommission);
   }
 
   /* ---------- INVOICE ---------- */
   function drawInvoice() {
-    body.innerHTML = `<section class="panel"><h2>${tx('Invoice')} <span class="muted">${tx('PDF for the customer, to send on WhatsApp')}</span></h2><div id="inv-root"></div></section>`;
+    body.innerHTML = `<section class="panel" id="p-inv"><h2>${tx('Invoice')} <span class="muted">${tx('PDF for the customer, to send on WhatsApp')}</span></h2><div id="inv-root"></div></section>`;
     cleanups.push(InvoiceUI.render($('#inv-root', body), { bizEdit: true }));
   }
 

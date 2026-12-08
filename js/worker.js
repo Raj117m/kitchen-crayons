@@ -15,12 +15,14 @@ function renderWorker(root, outletId) {
   const units = ['kg', 'g', 'L', 'pkt', 'pcs', 'dozen'];
 
   const heroImg = isKitchen ? ['hero-kitchen', tx('Pav bhaji cooking on a big flat griddle')] : ['hero-outlet', tx('Pav bhaji served on a paper plate at a street cart')];
+  const steps = [['c-punch', 'Punch in', 'clock'], ['c-sales', 'Sales', 'cart'], ['c-buy', 'Raw materials', 'bag']].concat(isKitchen ? [['c-menu', 'Menu', 'menu'], ['c-inv', 'Invoice', 'doc']] : []);
   const H = (n, t, extra = '') => `<div class="sec-h">${n ? `<span class="n">${n}</span>` : ''}<h2>${tx(t)}</h2>${extra}</div>`;
   root.innerHTML = `
   <header class="w-hero"><img src="assets/photos/${heroImg[0]}.webp" alt="${heroImg[1]}" data-parallax="0.3">
     <a class="back" href="#/">${tx('‹ Home')}</a>
     <div class="w-title"><div class="label">${tx(isKitchen ? 'Kitchen staff' : 'Cart staff')}</div><h1 data-split>${esc(tx(O.name))}</h1><div class="sub" id="w-today"></div></div></header>
 
+  <div class="w-grid">
   <section class="sec" id="c-punch">
     ${H(1, 'Punch in')}
     <label class="lbl">${tx('Your name')}
@@ -72,9 +74,20 @@ function renderWorker(root, outletId) {
   </section>` : ''}
 
   <section class="sec" id="c-recent">${H('', 'Last 7 days')}<div id="r-body"></div></section>
+  </div>
+  <nav class="w-bar" aria-label="${tx('Steps')}">${steps.map(([id, l, ic]) => `<button type="button" data-go="${id}">${ICON[ic]}<span>${tx(l)}</span></button>`).join('')}</nav>
   <footer class="foot">${creditsLine()}</footer>`;
 
   const cleanups = [];
+
+  /* phone: the bottom bar jumps to a step and lights up the step on screen. (A laptop shows all steps side by side.) */
+  const bar = $('.w-bar', root);
+  bar.onclick = e => { const b = e.target.closest('[data-go]'); const t = b && $('#' + b.dataset.go, root); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) $$('button', bar).forEach(b => b.classList.toggle('on', b.dataset.go === en.target.id)); }), { rootMargin: '-30% 0px -60% 0px' });
+    $$('.w-grid > .sec', root).forEach(x => io.observe(x));
+    cleanups.push(() => io.disconnect());
+  }
 
   /* ---------- date chips (today / yesterday / 2 days back / pick) ---------- */
   function dateChips(el, getter, setter, afterChange) {

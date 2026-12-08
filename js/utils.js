@@ -39,3 +39,20 @@ function toast(msg, kind = 'ok') {
 
 /* A late entry = saved on a later calendar day than the day it is for. */
 const isLate = r => r.ts && tsToDate(r.ts) > r.date;
+
+/* Small line icons for the bottom bars and the owner sidebar. */
+const ICON = (() => {
+  const P = {
+    grid: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+    pay: '<circle cx="12" cy="12" r="8.5"/><path d="M9 8h6M9 11.5h6M9 8c4.5 0 4.5 5 0 5l4.5 4"/>',
+    menu: '<path d="M7 3v8M4.5 3v5a2.5 2.5 0 005 0V3M7 11v10M18 3c-2.2 2-3.2 5-3.2 8H18v10"/>',
+    doc: '<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    cart: '<path d="M3 4h3l2 11h10l2-8H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+    bag: '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/>',
+  };
+  const out = {};
+  Object.keys(P).forEach(k => { out[k] = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`; });
+  return out;
+})();
