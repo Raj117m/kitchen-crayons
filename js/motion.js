@@ -7,12 +7,28 @@
  */
 const Motion = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let enterT = 0;
+  let enterT = 0, first = true;
 
   function jumpTop() { window.scrollTo(0, 0); }
 
-  /* the new screen is drawn straight away (no cover, nothing to wait for) */
-  function transition(render) { render(); jumpTop(); }
+  /* screen change: the old content eases out for a moment, then the new screen is drawn and its parts rise in.
+     A newer click while this runs just replaces the screen that is waiting. */
+  let busy = false, pending = null;
+  function transition(render, instant) {
+    if (first || reduce || instant) { first = false; pending = null; render(); jumpTop(); return; }
+    pending = render;
+    if (busy) return;
+    busy = true;
+    const app = document.getElementById('app'); app.classList.add('leave');
+    setTimeout(() => { const r = pending; pending = null; busy = false; if (r) r(); app.classList.remove('leave'); jumpTop(); }, 150);
+  }
+
+  /* a change inside one screen (filters, Edit / Done): the block eases out, changes, eases back in */
+  function swap(el, change) {
+    if (reduce || !el) { change(); return; }
+    el.classList.remove('sw-in'); el.classList.add('sw-out');
+    setTimeout(() => { change(); el.classList.remove('sw-out'); void el.offsetWidth; el.classList.add('sw-in'); setTimeout(() => el.classList.remove('sw-in'), 380); }, 120);
+  }
 
   /* flags the screen for ~0.7s so its parts animate in; dir: 0 = normal, 1 = owner tab moved on, -1 = moved back */
   function entered(app, dir) {
@@ -42,5 +58,5 @@ const Motion = (() => {
   });
 
   const burst = () => {};   // no celebration effects in a working tool
-  return { transition, entered, countUp, burst, jumpTop };
+  return { transition, swap, entered, countUp, burst, jumpTop };
 })();

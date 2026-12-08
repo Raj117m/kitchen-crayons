@@ -11,10 +11,10 @@ const MenuUI = {
   grid(el) {
     const items = Store.d.menu.filter(m => m.active);
     el.innerHTML = items.length ? `<div class="menu-grid">${items.map(m => `
-      <div class="menu-tile">
-        <div class="ph"><img src="${MenuArt.src(m)}" alt="${esc(txn(m.name))}" loading="lazy"></div>
-        <div class="mt-row"><span class="mt-name">${esc(txn(m.name))}</span><span class="mt-price">${inr(m.price)}</span></div>
-      </div>`).join('')}</div>` : `<p class="muted">${tx('No items on the menu yet.')}</p>`;
+      <article class="menu-tile">
+        <div class="ph"><img src="${MenuArt.src(m)}" alt="${esc(txn(m.name))}" loading="lazy"><span class="mt-price">${inr(m.price)}</span></div>
+        <div class="mt-body"><span class="mt-name">${esc(txn(m.name))}</span><span class="mt-tag${m.outlet ? '' : ' k'}">${tx(m.outlet ? 'Both places' : 'Cloud kitchen only')}</span></div>
+      </article>`).join('')}</div>` : `<p class="muted">${tx('No items on the menu yet.')}</p>`;
   },
 
   editor(el) {
@@ -130,10 +130,12 @@ const MenuUI = {
     };
     function drawView() {
       const hidden = Store.d.menu.filter(m => !m.active).length;
-      el.innerHTML = `<div class="mm-bar">
-          <button class="btn btn-big" data-mm="edit">${tx('Edit menu')}</button>
-          <button class="btn btn-big btn-ghost" data-mm="pdf"${Store.d.menu.some(m => m.active) ? '' : ' disabled'}>${tx('Export PDF: Menu by Kitchen Crayons')}</button>
-          ${Pdf.canShareFiles() ? `<button class="btn btn-big btn-green" data-mm="share"${Store.d.menu.some(m => m.active) ? '' : ' disabled'}>${tx('Send on WhatsApp')}</button>` : ''}
+      const shown = Store.d.menu.filter(m => m.active).length;
+      el.innerHTML = `<div class="mm-sum"><b>${shown}</b><span>${txp(shown, 'item on the menu', 'items on the menu')}</span></div>
+        <div class="mm-bar">
+          <button class="btn btn-big" data-mm="edit">${ICON.edit}${tx('Edit menu')}</button>
+          <button class="btn btn-big btn-ghost" data-mm="pdf"${Store.d.menu.some(m => m.active) ? '' : ' disabled'}>${ICON.pdf}${tx('Export PDF: Menu by Kitchen Crayons')}</button>
+          ${Pdf.canShareFiles() ? `<button class="btn btn-big btn-green" data-mm="share"${Store.d.menu.some(m => m.active) ? '' : ' disabled'}>${ICON.send}${tx('Send on WhatsApp')}</button>` : ''}
         </div>
         ${sw()}
         ${saved ? `<div class="msg good"><span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>${tx('Menu saved.')}</b> ${tx('The PDF below always has the latest menu.')}</div></div>` : ''}
@@ -149,9 +151,8 @@ const MenuUI = {
     }
     function edit() {
       stop(); saved = false;
-      el.innerHTML = `<div class="mm-bar"><button class="btn btn-big btn-green" data-mm="done">${tx('Done')}</button></div>
+      el.innerHTML = `<div class="mm-editbar"><div><b>${tx('Editing menu')}</b><small>${tx('Everything saves as you type.')}</small></div><button class="btn btn-green" data-mm="done">${tx('Done')}</button></div>
         ${sw()}
-        <p class="muted small">${tx('Change anything below: names, prices, photos, add or remove items. Everything saves as you type. Tap Done when finished.')}</p>
         <div class="mm-edit"></div>
         <div class="mm-bar"><button class="btn btn-big btn-green" data-mm="done">${tx('Done')}</button></div>`;
       off = MenuUI.editor($('.mm-edit', el));
@@ -159,9 +160,9 @@ const MenuUI = {
     el.onclick = e => {
       const b = e.target.closest('[data-mm]'); if (!b) return;
       const a = b.dataset.mm;
-      if (a === 'edit') { edit(); el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-      else if (a === 'done') { saved = true; view(); toast(tx('Menu saved')); el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-      else if (a === 'first') { edit(); const add = $('[data-act=add]', el); if (add) add.click(); }
+      if (a === 'edit') { Motion.swap(el, edit); }
+      else if (a === 'done') { saved = true; Motion.swap(el, view); toast(tx('Menu saved')); }
+      else if (a === 'first') { Motion.swap(el, () => { edit(); const add = $('[data-act=add]', el); if (add) add.click(); }); }
       else if (a === 'pdf') exp(false);
       else if (a === 'share') exp(true);
     };

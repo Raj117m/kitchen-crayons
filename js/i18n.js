@@ -493,6 +493,12 @@ const I18N = (() => {
     '{n} items are hidden from the menu. Tap Edit menu to show them.': 'मेन्यू से {n} आइटम छिपे हैं। दिखाने के लिए "मेन्यू बदलें" दबाएँ।',
     'Items sold × rate for that item, for each person.': 'हर व्यक्ति के लिए बिके आइटम × उस आइटम का रेट।',
     'Edit menu opens everything for changes; Done saves it. Export PDF makes "Menu by Kitchen Crayons", ready to send, always from the latest saved menu.': '"मेन्यू बदलें" से सब कुछ बदला जा सकता है; "हो गया" से सेव होता है। "PDF निकालें" से भेजने लायक "Menu by Kitchen Crayons" बनता है, हमेशा ताज़ा सेव किए मेन्यू से।',
+    'Both places': 'दोनों जगह',
+    'Cloud kitchen only': 'सिर्फ़ क्लाउड किचन',
+    'item on the menu': 'आइटम मेन्यू में',
+    'items on the menu': 'आइटम मेन्यू में',
+    'Editing menu': 'मेन्यू बदल रहे हैं',
+    'Everything saves as you type.': 'जो लिखते हैं वह अपने आप सेव होता है।',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */

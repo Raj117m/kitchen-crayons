@@ -21,7 +21,7 @@ function route(instant) {
     Motion.entered(app, tabMove ? dir || 1 : 0);
     Motion.countUp(app);
     Explain.refresh();
-  }, instant || tabMove);
+  }, instant);
 }
 
 const creditsLine = () => `<a href="credits.html">${tx('Food photographs: Wikimedia Commons contributors (stand-ins)')}</a>`;

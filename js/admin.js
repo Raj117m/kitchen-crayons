@@ -62,7 +62,7 @@ function renderAdmin(root, tab) {
   function wireFilters(redraw) {
     $$('.filters .seg', body).forEach(g => g.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      f[g.dataset.g] = b.dataset.v; localStorage.setItem('kod.' + g.dataset.g, b.dataset.v); redraw();
+      f[g.dataset.g] = b.dataset.v; localStorage.setItem('kod.' + g.dataset.g, b.dataset.v); Motion.swap(body, redraw);
     });
   }
 
