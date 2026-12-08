@@ -78,34 +78,82 @@ const MenuUI = {
     /* Redraw when someone else (another tab, another screen) changes the menu. */
     return Store.on(src => { if (src !== SRC) draw(); });
   },
-  /* The Menu PDF: A4, one card per visible item (photo, name, price), built from the saved menu on the spot. */
+  /* The Menu PDF: a dark, warm poster. Gold frame, serif title, one photo card per item (two a row, a last odd one wide).
+     Built from the saved menu on the spot, so it is always current. Pages are pictures, so English and Hindi both come out right. */
   async pdf() {
     const items = Store.d.menu.filter(m => m.active);
     const imgs = await Promise.all(items.map(m => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = MenuArt.src(m); })));
-    const C = Pdf.C, doc = new Pdf.Doc(), M = doc.M, IN = doc.inner;
-    doc.footer = 'Kitchen Crayons';
-    doc.rect(0, 0, doc.W, 10, C.saffron);
-    doc.text('Kitchen Crayons', M, doc.y + 20, { size: 14, weight: 700, color: C.saffron });
-    doc.text(tx('Menu'), M, doc.y + 66, { size: 40, weight: 800 });
-    doc.text(tx('by') + ' Kitchen Crayons', M, doc.y + 90, { size: 14, color: C.muted });
-    doc.text(tx('Updated {d}', { d: fmtDay(today()) + ' ' + today().slice(0, 4) }), M + IN, doc.y + 90, { size: 12, color: C.muted, align: 'right' });
-    doc.y += 108; doc.hr(); doc.y += 20;
-    if (!items.length) { doc.para(tx('No items on the menu yet.'), { size: 14, color: C.muted }); }
-    const gap = 18, cw = (IN - gap) / 2, ch = 104;
-    items.forEach((m, i) => {
-      const col = i % 2; if (!col) doc.ensure(ch + 14);
-      const x = M + col * (cw + gap), y = doc.y;
-      doc.rect(x, y, cw, ch, C.tint, 12, C.line);
-      const im = imgs[i];
+    const doc = new Pdf.Doc(), W = doc.W, H = 1123;
+    const SERIF = 'Georgia, "Times New Roman", "Segoe UI", "Nirmala UI", "Noto Sans Devanagari", serif';
+    const GOLD = '#D9A66B', GOLD_L = '#EBC48F', CREAM = '#FBEBD3', CARD1 = '#33232F', CARD2 = '#241823';
+    doc.noNum = true;
+    const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    const leaf = (c, x, y, len, ang) => { c.save(); c.translate(x, y); c.rotate(ang); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * .5, -len * .28, len, 0); c.quadraticCurveTo(len * .5, len * .28, 0, 0); c.fill(); c.restore(); };
+    const sprig = (c, x, y, ang, n, size) => { c.save(); c.translate(x, y); c.rotate(ang); c.strokeStyle = GOLD; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(size * 2, size * .3, size * 4.4, 0); c.stroke(); c.fillStyle = 'rgba(217,166,107,.85)';
+      for (let i = 0; i < n; i++) { const px = size * (.4 + i * (4 / n)); leaf(c, px, 0, size * 1.1, -.9); leaf(c, px + size * .3, 0, size * 1.1, .9); } leaf(c, size * 4.4, 0, size * 1.1, 0); c.restore(); };
+    const background = (first) => {
+      const c = doc.x;
+      const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2B1C28'); g.addColorStop(1, '#170F18'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const glow = c.createRadialGradient(40, 60, 10, 40, 60, 460); glow.addColorStop(0, 'rgba(232,170,110,.55)'); glow.addColorStop(.5, 'rgba(190,120,80,.18)'); glow.addColorStop(1, 'rgba(190,120,80,0)'); c.fillStyle = glow; c.fillRect(0, 0, W, H);
+      const warm = c.createRadialGradient(W, H, 10, W, H, 380); warm.addColorStop(0, 'rgba(150,90,70,.55)'); warm.addColorStop(1, 'rgba(150,90,70,0)'); c.fillStyle = warm; c.fillRect(0, 0, W, H);
+      c.strokeStyle = 'rgba(217,166,107,.7)'; c.lineWidth = 1.4; rr(c, 14, 14, W - 28, H - 28, 30); c.stroke();
+      sprig(c, 40, 52, .22, 5, 11); sprig(c, 12, H - 20, -.75, 4, 10);
+    };
+    const hat = (cx, top) => {
+      const c = doc.x; c.save(); c.translate(cx, top); c.strokeStyle = GOLD; c.lineWidth = 2.2; c.fillStyle = '#251925';
+      [[-17, 26, 15], [17, 26, 15], [0, 17, 19]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke(); });
+      c.fillRect(-24, 26, 48, 24); c.beginPath(); c.moveTo(-24, 30); c.lineTo(-24, 50); c.moveTo(24, 30); c.lineTo(24, 50); c.stroke();
+      rr(c, -26, 46, 52, 18, 4); c.fill(); c.stroke(); c.restore();
+    };
+    const divider = (cx, y) => {
+      const c = doc.x; c.strokeStyle = GOLD; c.lineWidth = 1.2; c.beginPath(); c.moveTo(cx - 150, y); c.lineTo(cx - 24, y); c.moveTo(cx + 24, y); c.lineTo(cx + 150, y); c.stroke();
+      c.fillStyle = GOLD; c.save(); c.translate(cx, y); c.rotate(Math.PI / 4); c.fillRect(-5, -5, 10, 10); c.restore();
+    };
+    const header = () => {
+      background(true);
+      const cx = W / 2; hat(cx, 38);
+      doc.text('Kitchen Crayons', cx, 140, { size: 38, family: SERIF, color: GOLD_L, align: 'center' });
+      doc.text(tx('Menu').toUpperCase(), cx, 238, { size: 112, family: SERIF, weight: 400, color: CREAM, align: 'center' });
+      divider(cx, 276);
+      doc.text(tx('Updated'), W - 52, 74, { size: 13, family: SERIF, color: CREAM, align: 'right' });
+      doc.text(fmtDay(today()) + ' ' + today().slice(0, 4), W - 52, 94, { size: 13, family: SERIF, color: CREAM, align: 'right' });
+      doc.x.fillStyle = GOLD; doc.x.fillRect(W - 52 - 120, 106, 120, 1);
+      doc.y = 330;
+    };
+    const small = () => { doc.add(); background(false); doc.text('Kitchen Crayons', W / 2, 62, { size: 24, family: SERIF, color: GOLD_L, align: 'center' }); divider(W / 2, 80); doc.y = 112; };
+    header();
+    if (!items.length) { doc.text(tx('No items on the menu yet.'), W / 2, doc.y + 60, { size: 20, family: SERIF, color: CREAM, align: 'center' }); }
+
+    const PADX = 46, GAP = 20, cw = (W - 2 * PADX - GAP) / 2, ch = 208;
+    const card = (x, y, w, m, im) => {
+      const c = doc.x, pw = Math.round(w * (w > cw + 10 ? .42 : .46));
+      c.save(); rr(c, x, y, w, ch, 24); c.clip();
+      const g = c.createLinearGradient(x, y, x + w, y + ch); g.addColorStop(0, CARD1); g.addColorStop(1, CARD2); c.fillStyle = g; c.fillRect(x, y, w, ch);
       if (im) {
-        const c = doc.x; c.save(); c.beginPath(); c.roundRect ? c.roundRect(x + 12, y + 12, 80, 80, 9) : c.rect(x + 12, y + 12, 80, 80); c.clip();
-        const k = Math.max(80 / im.width, 80 / im.height), w = im.width * k, h = im.height * k;
-        c.drawImage(im, x + 12 + (80 - w) / 2, y + 12 + (80 - h) / 2, w, h); c.restore();
+        const k = Math.max((pw + 30) / im.width, ch / im.height), iw = im.width * k, ih = im.height * k;
+        c.save(); c.beginPath(); c.rect(x, y, pw + 30, ch); c.clip();
+        c.drawImage(im, x + (pw + 30 - iw) / 2, y + (ch - ih) / 2, iw, ih);
+        const f = c.createLinearGradient(x + pw - 50, 0, x + pw + 30, 0); f.addColorStop(0, 'rgba(40,27,38,0)'); f.addColorStop(1, 'rgba(40,27,38,1)'); c.fillStyle = f; c.fillRect(x + pw - 50, y, 81, ch); c.restore();
       }
-      doc.text(txn(m.name), x + 106, y + 48, { size: 16, weight: 700, max: cw - 118 });
-      doc.text(inr(m.price), x + 106, y + 76, { size: 20, weight: 800, color: C.saffron });
-      if (col || i === items.length - 1) doc.y += ch + 14;
-    });
+      c.restore();
+      c.strokeStyle = 'rgba(217,166,107,.75)'; c.lineWidth = 1.4; rr(c, x, y, w, ch, 24); c.stroke();
+      const tx0 = x + pw + 18, tw = w - pw - 34;
+      const lines = doc.wrap(txn(m.name), tw, { size: 25, family: SERIF }).slice(0, 2);
+      lines.forEach((l, i) => doc.text(l, tx0, y + 62 + i * 30, { size: 25, family: SERIF, color: CREAM, max: tw }));
+      const price = inr(m.price), pwid = Math.max(96, doc.width(price, { size: 26, family: SERIF }) + 40), py = y + ch - 76;
+      c.strokeStyle = GOLD; c.lineWidth = 1.6; rr(c, x + w - pwid - 18, py, pwid, 46, 23); c.stroke();
+      doc.text(price, x + w - 18 - pwid / 2, py + 32, { size: 26, family: SERIF, color: CREAM, align: 'center' });
+    };
+    for (let i = 0; i < items.length; i += 2) {
+      if (doc.y + ch > H - 44) small();
+      const lone = i === items.length - 1 && items.length % 2 === 1 && items.length > 1;
+      if (lone) { const w = Math.round((W - 2 * PADX) * .82); card((W - w) / 2, doc.y, w, items[i], imgs[i]); }
+      else {
+        card(PADX, doc.y, cw, items[i], imgs[i]);
+        if (items[i + 1]) card(PADX + cw + GAP, doc.y, cw, items[i + 1], imgs[i + 1]);
+      }
+      doc.y += ch + 18;
+    }
     return { blob: doc.blob(), name: 'Menu by Kitchen Crayons.pdf' };
   },
 

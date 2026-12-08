@@ -499,6 +499,11 @@ const I18N = (() => {
     'items on the menu': 'आइटम मेन्यू में',
     'Editing menu': 'मेन्यू बदल रहे हैं',
     'Everything saves as you type.': 'जो लिखते हैं वह अपने आप सेव होता है।',
+    'At work today': 'आज काम पर',
+    'Punch-ins from both outlets, live': 'दोनों आउटलेट की पंच-इन, अभी की',
+    '{n} punched in': '{n} ने पंच-इन किया',
+    'Nobody yet': 'अभी कोई नहीं',
+    'Updated': 'अपडेट',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */

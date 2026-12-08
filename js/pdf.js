@@ -18,7 +18,7 @@ const Pdf = (() => {
     }
     get W() { return W; } get M() { return M; } get inner() { return W - 2 * M; }
     ensure(h) { if (this.y + h > H - M - 14) this.add(); }
-    font(o) { this.x.font = `${o.weight || 400} ${o.size || 14}px ${FONT}`; }
+    font(o) { this.x.font = `${o.weight || 400} ${o.size || 14}px ${o.family || FONT}`; }
     width(s, o = {}) { this.font(o); return this.x.measureText(String(s)).width; }
     text(s, px, py, o = {}) {
       const x = this.x; this.font(o); x.fillStyle = o.color || C.ink; x.textAlign = o.align || 'left'; x.textBaseline = 'alphabetic';
@@ -79,7 +79,7 @@ const Pdf = (() => {
 
     blob() {
       const n = this.pages.length;
-      this.pages.forEach((c, i) => {
+      if (!this.noNum) this.pages.forEach((c, i) => {
         const x = c.getContext('2d'); x.textAlign = 'center'; x.fillStyle = C.muted; x.font = `400 10.5px ${FONT}`;
         x.fillText(`${this.footer ? this.footer + '   ·   ' : ''}${i + 1} / ${n}`, W / 2, H - 22);
       });

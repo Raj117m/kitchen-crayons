@@ -136,6 +136,13 @@ function renderAdmin(root, tab) {
       <div class="kpi"><div class="kl">${tx('Commission to pay')}</div><div class="kv" data-count="${C}" data-fmt="inr">${inr(C)}</div><div class="ks">${tx('Profit after commission: {a}', { a: inr(P - C) })}</div></div>
     </section>
 
+    <section class="panel wide here-now"><h2>${tx('At work today')} <span class="muted">${tx('Punch-ins from both outlets, live')}</span></h2>
+      <div class="here-grid">${Store.OUTLETS.map(o => {
+        const now = d.attendance.filter(a => a.outlet === o.id && a.date === today()).sort((a, b) => a.time.localeCompare(b.time));
+        return `<div class="here-box"><div class="here-h"><b>${esc(tx(o.short))}</b><span class="pill ${now.length ? 'good' : 'warn'}">${now.length ? tx('{n} punched in', { n: now.length }) : tx('Nobody yet')}</span></div>
+          <div class="here-list">${now.map(a => `<span class="pill">${esc(a.name)} · ${esc(a.time)}</span>`).join(' ') || `<span class="muted">${tx('No one has punched in today yet.')}</span>`}</div></div>`;
+      }).join('')}</div></section>
+
     <div class="dgrid">
     <section class="panel wide" id="p-reports"><h2>${tx('Reports')} <span class="muted">${tx('PDF, made on this device')}</span></h2>
       <div class="btn-row"><button class="btn" id="rp-w">${tx('Weekly report (PDF)')}</button><button class="btn btn-ghost" id="rp-m">${tx('Monthly report (PDF)')}</button></div>
