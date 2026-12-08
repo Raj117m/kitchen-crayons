@@ -38,7 +38,7 @@ One admin app and two simple worker screens. All three read and write the same d
 
 ## Look and motion
 
-Light "warm daylight" theme: cream background, frosted-glass panels over a faint, blurred food photo, saffron for actions, green for money in, red for alerts. Motion is written as one spec at the top of `css/style.css` (one easing curve, fixed timings) and run by `js/motion.js`: word-by-word headline entrances, cards that rise in as you scroll, numbers that count up to the exact value, chart bars that grow, a wipe between screens, a light that follows the pointer over glass, button ripples, and a small burst when someone punches in. Built to stay smooth on cheap phones: scrolling is the browser's own, only top-level panels are frosted, nothing moves behind the glass, and animations use only fade and slide. Everything switches off when the device asks for reduced motion.
+Light "warm daylight" theme: cream background, frosted-glass panels over a faint food photo, saffron for actions, green for money in, red for alerts. Kept plain on purpose: a three-button home screen, five owner tabs (Dashboard, Commission, Menu, Invoice, Records, where Records holds Sales, Raw materials and Attendance), no animated reveals. The only motion is the page change: a field of pixel blocks flashes in at random, the new screen is put in underneath, and the blocks flash out (the same tile-cut idea as the Moko demo), plus a small celebration on punch-in. It is switched off when the device asks for reduced motion.
 
 ## Security
 

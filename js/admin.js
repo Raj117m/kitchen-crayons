@@ -12,12 +12,13 @@ function renderAdmin(root, tab) {
   const f = { range: localStorage.getItem('kod.range') || '7', outlet: localStorage.getItem('kod.outlet') || 'all' };
   tab = ['dashboard', 'menu', 'records', 'attendance', 'commission', 'invoice'].includes(tab) ? tab : 'dashboard';
 
+  const navTab = tab === 'attendance' ? 'records' : tab;   // attendance lives inside Records
   root.innerHTML = `
   <header class="a-top"><div class="a-top-in">
    <div class="a-row"><a class="back" href="#/">${tx('‹ Home')}</a><h1 data-split>${tx('Owner dashboard')}</h1><span class="demo-tag">${tx('Demo data')}</span><button class="lock-btn" id="a-lock" title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
    <nav class="tabs" aria-label="${tx('Owner sections')}">
-    ${[['dashboard', 'Dashboard'], ['menu', 'Menu'], ['records', 'Records'], ['attendance', 'Attendance'], ['commission', 'Commission'], ['invoice', 'Invoice']].map(([id, l]) =>
-      `<a class="tab${id === tab ? ' on' : ''}" href="#/admin/${id}" ${id === tab ? 'aria-current="page"' : ''}>${tx(l)}</a>`).join('')}
+    ${[['dashboard', 'Dashboard'], ['commission', 'Commission'], ['menu', 'Menu'], ['invoice', 'Invoice'], ['records', 'Records']].map(([id, l]) =>
+      `<a class="tab${id === navTab ? ' on' : ''}" href="#/admin/${id}" ${id === navTab ? 'aria-current="page"' : ''}>${tx(l)}</a>`).join('')}
    </nav></div></header>
   <div class="a-main" id="a-body"></div>
   <div class="a-main" id="a-pin" hidden></div>
@@ -145,8 +146,8 @@ function renderAdmin(root, tab) {
       </section>
       <section class="panel"><h2>${tx('When things sell')}</h2>
         ${itemRows.length ? `<p class="callout">${tx('Busiest: <b>{s}</b> ({h}) with {n} items', { s: topSlot.label, h: topSlot.hint, n: slotUnits[topSlot.id] })}</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => tx('{n} sold', { n: v }), 'linear-gradient(90deg,#5B9BE0,#1FA971)') : `<p class="muted">${tx('No sales in this period.')}</p>`}
-        ${itemRows.length ? `<div class="heat"><table class="tbl small-t"><thead><tr><th>${tx('Item')}</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(txn(n))}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(238,106,18,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-        <p class="muted small">${tx('Time comes from the part of the day the worker picked when saving sales.')}</p>` : ''}
+        ${itemRows.length ? `<details class="more"><summary>${tx('Item by time of day')}</summary><div class="heat"><table class="tbl small-t"><thead><tr><th>${tx('Item')}</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(txn(n))}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(238,106,18,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="muted small">${tx('Time comes from the part of the day the worker picked when saving sales.')}</p></details>` : ''}
       </section>
     </div>`;
     wireFilters(drawDashboard);
@@ -211,12 +212,15 @@ function renderAdmin(root, tab) {
   }
 
   /* ---------- RECORDS (admin can remove wrong entries) ---------- */
-  let recKind = 'sales', recLimit = 40;
+  let recKind = tab === 'attendance' ? 'att' : 'sales', recLimit = 40;
+  const kindBar = () => `<div class="seg" id="rec-kind">${[['sales', 'Sales'], ['buys', 'Raw materials'], ['att', 'Attendance']].map(([k, l]) => `<button data-k="${k}" class="${recKind === k ? 'on' : ''}">${tx(l)}</button>`).join('')}</div>`;
+  const wireKind = () => { $('#rec-kind', body).onclick = e => { const b = e.target.closest('button'); if (b) { recKind = b.dataset.k; recLimit = 40; drawRecords(); } }; };
   function drawRecords() {
+    if (recKind === 'att') return drawAttendance();
     const S = slice();
     const rows = (recKind === 'sales' ? S.sales : S.buys).slice().sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
     const shown = rows.slice(0, recLimit);
-    body.innerHTML = filterBar() + `<section class="panel"><div class="seg" id="rec-kind"><button data-k="sales" class="${recKind === 'sales' ? 'on' : ''}">${tx('Sales')}</button><button data-k="buys" class="${recKind === 'buys' ? 'on' : ''}">${tx('Raw materials')}</button></div>
+    body.innerHTML = filterBar() + `<section class="panel">${kindBar()}
       <p class="muted small">${txp(rows.length, '{n} entry. Only the founder can remove an entry here; workers can only add.', '{n} entries. Only the founder can remove an entry here; workers can only add.')}</p>
       <div class="tbl-wrap"><table class="tbl"><thead>${recKind === 'sales'
         ? `<tr><th>${tx('Day')}</th><th>${tx('Where')}</th><th>${tx('Time')}</th><th>${tx('Item')}</th><th class="r">${tx('Qty')}</th><th class="r">${tx('Amount')}</th><th>${tx('By')}</th><th></th></tr>`
@@ -227,7 +231,7 @@ function renderAdmin(root, tab) {
       </tbody></table></div>
       ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">${tx('Show more ({n} left)', { n: rows.length - shown.length })}</button>` : ''}</section>`;
     wireFilters(drawRecords);
-    $('#rec-kind', body).onclick = e => { const b = e.target.closest('button'); if (b) { recKind = b.dataset.k; recLimit = 40; drawRecords(); } };
+    wireKind();
     const more = $('#rec-more', body); if (more) more.onclick = () => { recLimit += 80; drawRecords(); };
     body.onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; if (confirm(tx('Remove this entry? This cannot be undone.'))) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
   }
@@ -245,11 +249,12 @@ function renderAdmin(root, tab) {
     const plist = Object.values(people).sort((a, b) => b.days.size - a.days.size);
     const log = S.att.slice().sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)).slice(0, 80);
     body.innerHTML = filterBar() + `
+      <section class="panel">${kindBar()}</section>
       <section class="panel"><h2>${tx('Who worked how many days')}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Name')}</th><th>${tx('Where')}</th><th class="r">${tx('Days punched in')}</th><th>${tx('Last punch-in')}</th></tr></thead><tbody>
       ${plist.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(tx(Store.outlet(p.o).short))}</td><td class="r">${p.days.size}</td><td>${fmtDay(p.last.slice(0, 10))} ${p.last.slice(10)}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">${tx('No punch-ins in this period.')}</td></tr>`}</tbody></table></div></section>
       <section class="panel"><h2>${tx('Punch-in log')}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Day')}</th><th>${tx('Time')}</th><th>${tx('Name')}</th><th>${tx('Where')}</th><th></th></tr></thead><tbody>
       ${log.map(a => `<tr><td>${fmtDay(a.date)}</td><td>${esc(a.time)}</td><td>${esc(a.name)}</td><td>${esc(tx(Store.outlet(a.outlet).short))}</td><td>${isLate(a) ? `<span class="pill warn">${tx('added late')}</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">${tx('Nothing here.')}</td></tr>`}</tbody></table></div></section>`;
-    wireFilters(drawAttendance);
+    wireFilters(drawAttendance); wireKind();
   }
 
   /* ---------- COMMISSION ---------- */
@@ -270,7 +275,7 @@ function renderAdmin(root, tab) {
     cleanups.push(InvoiceUI.render($('#inv-root', body), { bizEdit: true }));
   }
 
-  const draw = { commission: drawCommission, invoice: drawInvoice, dashboard: drawDashboard, menu: drawMenu, records: drawRecords, attendance: drawAttendance }[tab];
+  const draw = { commission: drawCommission, invoice: drawInvoice, dashboard: drawDashboard, menu: drawMenu, records: drawRecords, attendance: drawRecords }[tab];
   draw();
   // Keep numbers fresh if another tab/screen changes data (menu editor manages itself).
   if (tab !== 'menu' && tab !== 'invoice') cleanups.push(Store.on(src => { if (src !== 'admin') draw(); }));

@@ -349,6 +349,10 @@ const I18N = (() => {
     'UPI ID (optional)': 'UPI ID (ज़रूरी नहीं)',
     'Note at the bottom': 'नीचे का संदेश',
     'No items on the menu yet.': 'मेन्यू में अभी कोई आइटम नहीं।',
+    'Pick your screen.': 'अपनी स्क्रीन चुनें।',
+    'Kitchen staff: the same steps, plus the menu and invoices': 'किचन स्टाफ: वही स्टेप, साथ में मेन्यू और इनवॉइस',
+    'Sales, costs, profit, staff commission, reports': 'बिक्री, खर्च, मुनाफा, स्टाफ कमीशन, रिपोर्ट',
+    'Item by time of day': 'आइटम और समय',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */
@@ -382,7 +386,7 @@ const I18N = (() => {
     lang = l === 'hi' ? 'hi' : 'en';
     localStorage.setItem(KEY, lang);
     apply();
-    if (typeof route === 'function') route();
+    if (typeof route === 'function') route(true);
   }
   document.addEventListener('DOMContentLoaded', () => {
     apply();
