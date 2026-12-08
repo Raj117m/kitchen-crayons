@@ -7,7 +7,7 @@
 const Pdf = (() => {
   const W = 794, H = 1123, M = 48, S = 2;            // A4 at 96 dpi, drawn at 2x for sharp text
   const FONT = '"Segoe UI", system-ui, "Nirmala UI", "Noto Sans Devanagari", Roboto, Arial, sans-serif';
-  const C = { ink: '#24180E', muted: '#86745F', saffron: '#EE6A12', green: '#1FA971', red: '#D23A2E', line: '#E6DACB', tint: '#FFF4E8' };
+  const C = { ink: '#0F1B2D', muted: '#66738A', saffron: '#2B4C9B', green: '#15803D', red: '#B42318', line: '#D9E0EC', tint: '#EEF2FA' };
 
   class Doc {
     constructor() { this.pages = []; this.footer = ''; this.add(); }

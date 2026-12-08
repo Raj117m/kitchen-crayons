@@ -34,7 +34,7 @@ function renderHome(app) {
   app.innerHTML = `
   <section class="home">
     <div class="home-hero">
-      <div class="label">${esc(tx('Kitchen & Outlet Control'))}</div>
+      <div class="label">${esc(tx('Kitchen Crayons'))}</div>
       <h1>${tx('Every rupee, from the cart to the <em>kitchen</em>.')}</h1>
       <p class="lead">${tx('One simple system for the Swami cart, the cloud kitchen and the owner. Pick your screen.')}</p>
       <div class="sticks" aria-hidden="true"><img src="assets/photos/pav-bhaji.webp" alt=""><img src="assets/photos/masala-dosa.webp" alt=""><img src="assets/photos/masala-chai.webp" alt=""></div>

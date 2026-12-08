@@ -39,11 +39,11 @@ const Explain = (() => {
       I('#p-when', 'When things sell', 'Sales split by part of the day.', 'Staff the busy hours and find the quiet ones.', 'It uses the part of the day chosen when sales were saved.'),
     ],
     commission: [
-      I('#p-comm', 'Commission to pay', 'Items sold times each person\'s rate per item.', 'Pay is worked out from the sales each person entered, so there is nothing to argue about.', 'Example: 120 items at ₹4 each is ₹480.'),
-      I('#p-rates', 'Commission rates', 'The owner adds, changes or removes people and their rate per item.', 'Different people can have different rates, such as ₹4 for one and ₹2 for another.', 'A new rate counts from the next sale. Old sales keep their rate.'),
+      I('#p-comm', 'Commission to pay', 'Items sold times that person\'s rate for each product.', 'Pay is worked out from the sales each person entered, so there is nothing to argue about.', 'Example: 120 Pav Bhaji at ₹6 each is ₹720.'),
+      I('#p-rates', 'Commission rates', 'The owner adds, changes or removes people, and sets a rate for each product they sell.', 'Rates differ by person and by product, such as ₹6 for Pav Bhaji and ₹2 for Vada Pav. A product left empty uses the other-items rate.','A new rate counts from the next sale. Old sales keep their rate.'),
     ],
     menu: [
-      I('#p-menu', 'Menu', 'The one list of dishes with name, price, picture and where it is sold.', 'It is the single source of truth: change it here and the staff screens update at once.', 'Past sales keep the price they were sold at.'),
+      I('#p-menu', 'Menu', 'The one list of dishes with name, price, picture and where it is sold.', 'It is the single source of truth: change it here and the staff screens update at once.', 'Edit menu opens everything for changes; Done saves it. Export PDF makes "Menu by Kitchen Crayons", ready to send, always from the latest saved menu.'),
     ],
     invoice: [
       I('#p-inv', 'Invoice', 'Pick items, add a delivery charge or discount, type the customer name and tap Create.', 'A PDF invoice with the business name, ready to send on WhatsApp.', 'Business name and details are set in the box at the bottom.'),

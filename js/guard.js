@@ -62,11 +62,14 @@ const Safe = (() => {
     const out = {
       v: 1,
       seededOn: date(d.seededOn) ? d.seededOn : undefined,
-      menu: keep(d.menu, r => id(r.id) && str(r.name, LIM.name) && num(r.price, LIM.price) && (r.img == null || JPEG.test(r.img)) && typeof r.active === 'boolean' && typeof r.outlet === 'boolean'),
+      menu: keep(d.menu, r => id(r.id) && str(r.name, LIM.name) && num(r.price, LIM.price) && (r.img == null || JPEG.test(r.img)) && typeof r.active === 'boolean' && typeof r.outlet === 'boolean' && (r.demo == null || typeof r.demo === 'boolean') && (r.nameHi == null || str(r.nameHi, LIM.name)))
+        .map(r => ({ id: r.id, nameHi: r.nameHi || '', name: r.name, price: r.price, img: r.img == null ? null : r.img, active: r.active, outlet: r.outlet, demo: r.demo === true || /^m[1-7]$/.test(r.id) })),
       sales: keep(d.sales, r => id(r.id) && outlet(r.outlet) && date(r.date) && slotIds.includes(r.slot) && id(r.itemId) && str(r.itemName, LIM.name) && num(r.qty, LIM.qty) && num(r.price, LIM.price) && str(r.by, LIM.person) && (r.comm == null || num(r.comm, LIM.rate)) && ts(r.ts)),
       purchases: keep(d.purchases, r => id(r.id) && outlet(r.outlet) && date(r.date) && str(r.name, LIM.name) && num(r.qty, LIM.qty) && str(r.unit, LIM.unit) && num(r.amount, LIM.amount) && str(r.by, LIM.person) && ts(r.ts) && (r.billId == null || id(r.billId))),
       attendance: keep(d.attendance, r => id(r.id) && outlet(r.outlet) && date(r.date) && typeof r.time === 'string' && TIME.test(r.time) && str(r.name, LIM.person) && ts(r.ts)),
-      staff: Array.isArray(d.staff) ? keep(d.staff, r => id(r.id) && outlet(r.outlet) && str(r.name, LIM.person) && r.name.length > 0 && num(r.rate, LIM.rate)) : undefined,
+      staff: Array.isArray(d.staff) ? keep(d.staff, r => id(r.id) && outlet(r.outlet) && str(r.name, LIM.person) && r.name.length > 0 && num(r.rate, LIM.rate)
+        && (r.rates == null || (typeof r.rates === 'object' && !Array.isArray(r.rates) && Object.keys(r.rates).length <= 200 && Object.keys(r.rates).every(k => id(k) && num(r.rates[k], LIM.rate)))))
+        .map(r => ({ id: r.id, outlet: r.outlet, name: r.name, rate: r.rate, rates: Object.assign(Object.create(null), r.rates || {}) })) : undefined,
       bills: keep(d.bills, r => id(r.id) && (r.thumb == null || r.thumb === 'sample' || JPEG.test(r.thumb))),
     };
     return { data: out, dropped };

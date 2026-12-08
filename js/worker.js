@@ -63,8 +63,8 @@ function renderWorker(root, outletId) {
   </section>
 
   ${isKitchen ? `<section class="sec" id="c-menu">
-    ${H(4, 'Menu', `<button class="btn btn-small btn-ghost act" id="m-toggle">${tx('Edit menu')}</button>`)}
-    <div id="m-view"></div><div id="m-edit" hidden></div>
+    ${H(4, 'Menu')}
+    <div id="m-view"></div>
   </section>` : ''}
 
   ${isKitchen ? `<section class="sec" id="c-inv">
@@ -187,8 +187,8 @@ function renderWorker(root, outletId) {
     const name = needName(); if (!name) return;
     const items = Store.itemsFor(outletId).filter(m => (st.qty[m.id] || 0) > 0);
     if (!items.length) { toast(tx('Enter at least one item sold'), 'err'); return; }
-    const ts = Date.now(), comm = Commission.rateOf(outletId, name);   // rate is kept on each sale, so a later rate change never rewrites old pay
-    Store.addMany('sales', items.map(m => ({ outlet: outletId, date: st.saleDate, slot: st.saleSlot, itemId: m.id, itemName: m.name, qty: st.qty[m.id], price: m.price, by: name, comm, ts })), 'worker');
+    const ts = Date.now();   // each sale keeps the rate it was made at, so a later rate change never rewrites old pay
+    Store.addMany('sales', items.map(m => ({ outlet: outletId, date: st.saleDate, slot: st.saleSlot, itemId: m.id, itemName: m.name, qty: st.qty[m.id], price: m.price, by: name, comm: Commission.rateOf(outletId, name, m.id), ts })), 'worker');
     st.qty = {}; drawSaleRows(); drawSaleSaved(); drawRecent();
     toast(tx('Sales saved for {d}', { d: fmtDay(st.saleDate) }));
   };
@@ -261,10 +261,7 @@ function renderWorker(root, outletId) {
 
   /* ---------- 4. menu (cloud kitchen only) ---------- */
   if (isKitchen) {
-    const view = $('#m-view', root), edit = $('#m-edit', root), tog = $('#m-toggle', root);
-    MenuUI.grid(view);
-    cleanups.push(MenuUI.editor(edit));
-    tog.onclick = () => { const on = edit.hidden; edit.hidden = !on; view.hidden = on; tog.textContent = tx(on ? 'Done' : 'Edit menu'); if (!on) MenuUI.grid(view); };
+    cleanups.push(MenuUI.manager($('#m-view', root)));
   }
 
   /* ---------- 5. invoice (cloud kitchen only) ---------- */
@@ -293,7 +290,6 @@ function renderWorker(root, outletId) {
   cleanups.push(Store.on(src => {
     // Menu or data changed somewhere else: refresh the bits that depend on it (qty already typed is kept in `st`).
     drawSaleRows(); drawSaleSaved(); drawPunchList(); drawRecent();
-    if (isKitchen && $('#m-view', root) && !$('#m-view', root).hidden) MenuUI.grid($('#m-view', root));
   }));
   return () => cleanups.forEach(f => f && f());
 }

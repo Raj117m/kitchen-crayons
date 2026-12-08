@@ -1,4 +1,4 @@
-# Kitchen & Outlet Control (demo)
+# Kitchen Crayons (demo)
 
 A working demo for a food owner who runs a cloud kitchen and also sells from carts at partner outlets (first one: "Swami"). It answers two questions: **what is happening at each place**, and **where is money being lost**.
 
@@ -38,13 +38,17 @@ One admin app and two simple worker screens. All three read and write the same d
 
 ## Look and layout
 
-"Street poster" look: warm paper background with a faint dot grid, thick dark outlines, hard offset shadows, orange and yellow for actions, green for money in, red for alerts. Buttons press down when tapped. Fonts (Bricolage Grotesque for headings, Plus Jakarta Sans for text) are self-hosted in `assets/fonts/`.
+A formal operations dashboard with a frosted-glass finish: a cool grey-blue backdrop, white glass panels, one deep-blue accent, green for money in, amber for money out, red for alerts. Font: Plus Jakarta Sans, self-hosted in `assets/fonts/`. Real blur is used only on the few fixed bars, sheets and buttons, never on panels that scroll, so it stays smooth on cheap phones.
 
-It is two layouts, not one shrunk down. On a **phone** (under 900px) everything is one column with big buttons: the owner gets a bottom tab bar and tabs slide sideways, staff get a bottom bar that jumps between their steps and follows the scroll, and the how-it-works cards swipe sideways. On a **laptop** the owner gets a left sidebar and a two-column dashboard with four numbers across the top, staff get a two-column screen (punch in and sales on the left, raw materials on the right), and the home page puts the three buttons beside the headline.
+It is two layouts, not one shrunk down. On a **phone** (under 900px) everything is one column with big buttons: the owner gets a glass bottom tab bar, staff get a bottom bar that jumps between their steps, and the how-it-works cards swipe sideways. On a **laptop** the owner gets a left sidebar and a two-column dashboard with four numbers across the top, and staff get a two-column screen.
 
-**Explain mode (for pitching).** The yellow "Explain" button (top right, on every screen) turns on numbered pins on the parts of the screen. A note says what it is, why it is there and what the owner gets. On a phone the note is a sheet from the bottom; on a laptop it is a drawer on the right. English and Hindi.
+**Explain mode (for pitching).** The "Explain" button (top right, on every screen) shows numbered pins on the parts of the screen, each with a plain-English note: what it is, why it is there, what the owner gets. A bottom sheet on a phone, a drawer on a laptop. English and Hindi.
 
-Motion is kept light and runs on transforms only: cards rise in one after another, numbers roll up, owner tabs slide, and the page change is a field of pixel blocks (the tile-cut idea from the Moko demo). Switched off when the device asks for reduced motion.
+**Menu.** Items show as they are, with a big **Edit menu** button. In edit mode everything can be changed, added or removed; **Done** saves. **Export PDF: Menu by Kitchen Crayons** always builds the file from the latest saved menu (and can be sent on WhatsApp from a phone). A **Demo menu** switch removes the sample dishes for a blank menu, and brings them back. Names the owner adds are shown in Hindi script automatically (a food-word list, then by sound); each item also has an optional "Name in Hindi" box to correct it.
+
+**Commission.** Each person has a rate for "other items" plus an optional rate for any product, so one person can earn ₹6 on Pav Bhaji and ₹2 on Vada Pav. The rate is saved on every sale.
+
+Motion is quiet: a short fade-up when a screen opens, owner tabs slide a little on a phone, money numbers count up. Switched off when the device asks for reduced motion.
 
 ## Security
 
@@ -99,7 +103,7 @@ js/commission.js  per-person rate per item, what to pay, the owner's controls
 js/pdf.js         makes PDF files on the device (no library)
 js/report.js      weekly and monthly report PDF
 js/invoice.js     invoice maker and PDF
-js/motion.js      animations and screen transitions
+js/motion.js      light fades and the count-up
 js/explain.js     Explain mode: pins and notes for each screen
 assets/fonts/     self-hosted fonts (OFL)
 js/guard.js       security checks: frame block, data check, input limits

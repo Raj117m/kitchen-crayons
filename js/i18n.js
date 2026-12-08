@@ -18,8 +18,8 @@ const I18N = (() => {
 
   const HI = {
     /* ---------- shared ---------- */
-    'Kitchen & Outlet Control (demo)': 'किचन और आउटलेट कंट्रोल (डेमो)',
-    'Kitchen & Outlet Control': 'किचन और आउटलेट कंट्रोल',
+    'Kitchen Crayons (demo)': 'किचन क्रेयॉन्स (डेमो)',
+    'Kitchen Crayons': 'किचन क्रेयॉन्स',
     '‹ Home': '‹ होम',
     'Swami outlet': 'स्वामी आउटलेट',
     'Swami': 'स्वामी',
@@ -461,6 +461,38 @@ const I18N = (() => {
     'Staff on a shared phone cannot see the numbers.': 'साझा फोन पर स्टाफ आँकड़े नहीं देख सकता।',
     'The demo PIN is 1234. The owner changes it at the bottom of the dashboard.': 'डेमो PIN 1234 है। मालिक इसे डैशबोर्ड के नीचे से बदलता है।',
     'Punch in, enter today\'s sales, add what was bought': 'पंच इन करें, आज की बिक्री भरें, खरीदा हुआ माल जोड़ें',
+    'Items sold × rate for that item, for each person. Example: 120 Pav Bhaji × ₹6 = ₹720.': 'हर व्यक्ति के लिए: बिके आइटम × उस आइटम का रेट। उदाहरण: 120 पाव भाजी × ₹6 = ₹720।',
+    'set a rate for each person and each product': 'हर व्यक्ति और हर प्रोडक्ट का रेट तय करें',
+    'Other items': 'बाकी आइटम',
+    'Rate for other items': 'बाकी आइटम का रेट',
+    'Rate for each product (empty = the other-items rate)': 'हर प्रोडक्ट का रेट (खाली = बाकी आइटम वाला रेट)',
+    'Items sold times that person\'s rate for each product.': 'बिके आइटम × उस व्यक्ति का हर प्रोडक्ट का रेट।',
+    'Example: 120 Pav Bhaji at ₹6 each is ₹720.': 'उदाहरण: 120 पाव भाजी × ₹6 = ₹720।',
+    'The owner adds, changes or removes people, and sets a rate for each product they sell.': 'मालिक लोगों को जोड़ता, बदलता या हटाता है, और वे जो प्रोडक्ट बेचते हैं उनका अलग-अलग रेट तय करता है।',
+    'Rates differ by person and by product, such as ₹6 for Pav Bhaji and ₹2 for Vada Pav. A product left empty uses the other-items rate.': 'रेट व्यक्ति और प्रोडक्ट के हिसाब से अलग हो सकते हैं, जैसे पाव भाजी का ₹6 और वड़ा पाव का ₹2। खाली छोड़े प्रोडक्ट पर बाकी आइटम वाला रेट लगता है।',
+    'Name in Hindi (optional)': 'हिंदी में नाम (ज़रूरी नहीं)',
+    'Remove this item': 'यह आइटम हटाएँ',
+    'Remove {n} from the menu? Sales already saved keep it.': 'मेन्यू से {n} हटाएँ? पहले सेव हुई बिक्री में यह रहेगा।',
+    'Updated {d}': 'अपडेट: {d}',
+    'Demo menu': 'डेमो मेन्यू',
+    'Sample dishes and photos. Turn off to start with a blank menu.': 'नमूने की डिशें और फोटो। खाली मेन्यू से शुरू करने के लिए बंद करें।',
+    'Demo menu is on': 'डेमो मेन्यू चालू है',
+    'Demo menu is off. Your menu is blank.': 'डेमो मेन्यू बंद है। आपका मेन्यू खाली है।',
+    'Menu by Kitchen Crayons': 'किचन क्रेयॉन्स का मेन्यू',
+    'Menu saved as PDF': 'मेन्यू PDF में सेव हुआ',
+    'Could not make the menu PDF': 'मेन्यू PDF नहीं बन सका',
+    'Export PDF: Menu by Kitchen Crayons': 'PDF निकालें: Menu by Kitchen Crayons',
+    'Menu saved.': 'मेन्यू सेव हो गया।',
+    'The PDF below always has the latest menu.': 'PDF में हमेशा ताज़ा मेन्यू रहता है।',
+    'Your menu is empty. Add your first item.': 'आपका मेन्यू खाली है। पहला आइटम जोड़ें।',
+    'Add your first item': 'पहला आइटम जोड़ें',
+    'Change anything below: names, prices, photos, add or remove items. Everything saves as you type. Tap Done when finished.': 'नीचे सब कुछ बदलें: नाम, दाम, फोटो, आइटम जोड़ें या हटाएँ। जो लिखते हैं वह अपने आप सेव होता है। पूरा होने पर "हो गया" दबाएँ।',
+    'Menu saved': 'मेन्यू सेव हुआ',
+    'Remove the sample dishes? Items you added yourself stay. You can turn the demo menu back on any time.': 'नमूने की डिशें हटाएँ? आपके जोड़े हुए आइटम रहेंगे। डेमो मेन्यू कभी भी फिर चालू कर सकते हैं।',
+    '{n} item is hidden from the menu. Tap Edit menu to show it.': 'मेन्यू से {n} आइटम छिपा है। दिखाने के लिए "मेन्यू बदलें" दबाएँ।',
+    '{n} items are hidden from the menu. Tap Edit menu to show them.': 'मेन्यू से {n} आइटम छिपे हैं। दिखाने के लिए "मेन्यू बदलें" दबाएँ।',
+    'Items sold × rate for that item, for each person.': 'हर व्यक्ति के लिए बिके आइटम × उस आइटम का रेट।',
+    'Edit menu opens everything for changes; Done saves it. Export PDF makes "Menu by Kitchen Crayons", ready to send, always from the latest saved menu.': '"मेन्यू बदलें" से सब कुछ बदला जा सकता है; "हो गया" से सेव होता है। "PDF निकालें" से भेजने लायक "Menu by Kitchen Crayons" बनता है, हमेशा ताज़ा सेव किए मेन्यू से।',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */
@@ -475,6 +507,71 @@ const I18N = (() => {
   const DOW = ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'];
   const MON = ['जन', 'फ़र', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुला', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'];
 
+
+  /* Names the owner adds later (a new dish, a new raw material) are turned into Hindi script automatically:
+     first from a list of common food words, then by sound (spelling to Devanagari). It is a good first try,
+     not perfect, so each menu item also has an optional "Name in Hindi" box where the owner can fix it. */
+  const WORDS = {
+    pav: 'पाव', paav: 'पाव', bhaji: 'भाजी', vada: 'वड़ा', wada: 'वड़ा', dosa: 'डोसा', idli: 'इडली', sambar: 'सांभर', sambhar: 'सांभर', chutney: 'चटनी',
+    paneer: 'पनीर', tikka: 'टिक्का', masala: 'मसाला', chai: 'चाय', tea: 'टी', coffee: 'कॉफ़ी', cold: 'कोल्ड', hot: 'हॉट', cheese: 'चीज़', butter: 'बटर',
+    sandwich: 'सैंडविच', roll: 'रोल', wrap: 'रैप', burger: 'बर्गर', pizza: 'पिज़्ज़ा', pasta: 'पास्ता', noodles: 'नूडल्स', rice: 'राइस', fried: 'फ्राइड',
+    biryani: 'बिरयानी', dal: 'दाल', roti: 'रोटी', naan: 'नान', paratha: 'पराठा', samosa: 'समोसा', kachori: 'कचौरी', poha: 'पोहा', upma: 'उपमा',
+    uttapam: 'उत्तपम', thali: 'थाली', lassi: 'लस्सी', juice: 'जूस', shake: 'शेक', milk: 'दूध', sweet: 'मीठा', salt: 'नमक', sugar: 'चीनी', ice: 'आइस',
+    cream: 'क्रीम', chocolate: 'चॉकलेट', brownie: 'ब्राउनी', cake: 'केक', cookie: 'कुकी', bread: 'ब्रेड', toast: 'टोस्ट', grilled: 'ग्रिल्ड',
+    veg: 'वेज', egg: 'अंडा', chicken: 'चिकन', mutton: 'मटन', fish: 'फिश', manchurian: 'मंचूरियन', momos: 'मोमोज़', soup: 'सूप', salad: 'सलाद',
+    fries: 'फ्राइज़', potato: 'आलू', aloo: 'आलू', gobi: 'गोभी', matar: 'मटर', palak: 'पालक', jeera: 'जीरा', special: 'स्पेशल', mini: 'मिनी',
+    large: 'बड़ा', small: 'छोटा', medium: 'मीडियम', plain: 'सादा', spicy: 'मसालेदार', double: 'डबल', extra: 'एक्स्ट्रा', mix: 'मिक्स', mixed: 'मिक्स',
+    chilli: 'मिर्च', chili: 'मिर्च', garlic: 'लहसुन', onion: 'प्याज़', tomato: 'टमाटर', lemon: 'नींबू', mango: 'आम', banana: 'केला',
+    strawberry: 'स्ट्रॉबेरी', vanilla: 'वनीला', mint: 'पुदीना', cutting: 'कटिंग', bun: 'बन', maska: 'मस्का', misal: 'मिसळ', dabeli: 'दाबेली', sev: 'सेव',
+    puri: 'पूरी', bhel: 'भेल', pani: 'पानी', ragda: 'रगड़ा', pattice: 'पैटीज़', patties: 'पैटीज़', frankie: 'फ्रैंकी', kulfi: 'कुल्फी', falooda: 'फालूदा',
+    jalebi: 'जलेबी', gulab: 'गुलाब', jamun: 'जामुन', halwa: 'हलवा', ladoo: 'लड्डू', barfi: 'बर्फी', kheer: 'खीर', soda: 'सोडा', water: 'पानी',
+    tikki: 'टिक्की', kofta: 'कोफ़्ता', curry: 'करी', gravy: 'ग्रेवी', sabzi: 'सब्ज़ी', sabji: 'सब्ज़ी', and: 'और', with: 'विद', of: 'का', the: 'द',
+    oil: 'तेल', flour: 'आटा', atta: 'आटा', maida: 'मैदा', besan: 'बेसन', ghee: 'घी', curd: 'दही', dahi: 'दही', green: 'हरी', red: 'लाल', black: 'काली',
+    white: 'सफ़ेद', fresh: 'फ्रेश', cheesy: 'चीज़ी', crispy: 'क्रिस्पी', paper: 'पेपर', box: 'बॉक्स', cup: 'कप', plate: 'प्लेट', spoon: 'चम्मच', bag: 'बैग',
+    chole: 'छोले', bhature: 'भटूरे', rasmalai: 'रसमलाई', cappuccino: 'कैपुचीनो', latte: 'लैटे', espresso: 'एस्प्रेसो', hakka: 'हक्का', cola: 'कोला', sprite: 'स्प्राइट', pepsi: 'पेप्सी', pulao: 'पुलाव', khichdi: 'खिचड़ी', raita: 'रायता', papad: 'पापड़', pakora: 'पकोड़ा', pakoda: 'पकोड़ा', bhajiya: 'भजिया', dhokla: 'ढोकला', chaat: 'चाट', paratha: 'पराठा', kebab: 'कबाब', tandoori: 'तंदूरी', makhani: 'मखनी', butter: 'बटर', kadhai: 'कढ़ाई', hyderabadi: 'हैदराबादी', schezwan: 'शेज़वान',
+    packet: 'पैकेट', packets: 'पैकेट', vegetables: 'सब्ज़ियाँ', vegetable: 'सब्ज़ी', new: 'नया', item: 'आइटम', combo: 'कॉम्बो', meal: 'मील', set: 'सेट',
+  };
+  const CONS = [['chh', 'छ'], ['ksh', 'क्ष'], ['kh', 'ख'], ['gh', 'घ'], ['ch', 'च'], ['jh', 'झ'], ['th', 'थ'], ['dh', 'ध'], ['ph', 'फ'], ['bh', 'भ'], ['sh', 'श'], ['ck', 'क'], ['ng', 'ंग'], ['qu', 'क्व'],
+    ['b', 'ब'], ['c', 'क'], ['d', 'ड'], ['f', 'फ़'], ['g', 'ग'], ['h', 'ह'], ['j', 'ज'], ['k', 'क'], ['l', 'ल'], ['m', 'म'], ['n', 'न'], ['p', 'प'], ['q', 'क'], ['r', 'र'],
+    ['s', 'स'], ['t', 'ट'], ['v', 'व'], ['w', 'व'], ['x', 'क्स'], ['y', 'य'], ['z', 'ज़']];
+  const VOW = [['aa', 'ा', 'आ'], ['ee', 'ी', 'ई'], ['oo', 'ू', 'ऊ'], ['ai', 'ै', 'ऐ'], ['au', 'ौ', 'औ'], ['ou', 'ाउ', 'आउ'], ['ea', 'ी', 'ई'], ['oa', 'ो', 'ओ'],
+    ['a', 'ा', 'अ'], ['e', 'े', 'ए'], ['i', 'ि', 'इ'], ['o', 'ो', 'ओ'], ['u', 'ु', 'उ']];
+  function sound(w) {
+    let i = 0, out = '', prevCons = false;
+    const lw = w.toLowerCase().replace(/[^a-z]/g, '');
+    const end = lw.length;
+    while (i < end) {
+      const rest = lw.slice(i);
+      const v = VOW.find(([k]) => rest.startsWith(k));
+      if (v && !(rest[0] === 'e' && i === end - 1 && end > 3 && prevCons)) {          // a silent final "e" (cake, mince) is dropped
+        out += prevCons ? (i === end - 1 && v[0] === 'a' ? 'ा' : v[1]) : v[2]; i += v[0].length; prevCons = false; continue;
+      }
+      if (rest[0] === 'e' && i === end - 1 && end > 3 && prevCons) { i++; continue; }
+      let c = CONS.find(([k]) => rest.startsWith(k));
+      if (!c) { i++; continue; }
+      if (c[0] === 'c' && /^c[eiy]/.test(rest)) c = ['c', 'स'];
+      if (c[0] === 'g' && /^g[ei]/.test(rest) && end > 4 && false) c = ['g', 'ज'];
+      let j = i + c[0].length;
+      while (lw[j] === lw[i] && c[0].length === 1) j++;                                // doubled letters: one sound
+      if (prevCons) out += '्';                                                         // two consonants in a row: join them
+      out += c[1]; prevCons = true; i = j;
+      if (c[1] === 'ंग') prevCons = false;
+    }
+    return out.replace(/न्([कखगघचछजझटठडढतथदधपफबभ])/g, 'ं$1').replace(/म्([पफबभ])/g, 'ं$1');
+  }
+  const auto = name => String(name || '').split(/(\s+|[()\-\/,&])/).map(t => {
+    if (!t || /^[\s()\-\/,&]$/.test(t) || /[ऀ-ॿ]/.test(t) || /^\d/.test(t)) return t;
+    const k = t.toLowerCase();
+    return WORDS[k] || (k.endsWith('s') && WORDS[k.slice(0, -1)] ? WORDS[k.slice(0, -1)] : sound(t));
+  }).join('');
+  const NAMES_L = {}; Object.keys(NAMES).forEach(k => { NAMES_L[k.toLowerCase()] = NAMES[k]; });
+  const hiName = n => {
+    const k = String(n == null ? '' : n).trim().toLowerCase();
+    if (NAMES_L[k]) return NAMES_L[k];
+    try { const m = Store.d.menu.find(x => x.name.trim().toLowerCase() === k); if (m && m.nameHi) return m.nameHi; } catch (e) { /* store not ready yet */ }
+    return auto(n);
+  };
+
   function tx(en, v) {
     let s = en;
     if (lang === 'hi') { if (HI[en] != null) s = HI[en]; else missing.add(en); }
@@ -483,7 +580,7 @@ const I18N = (() => {
 
   function apply() {
     document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
-    document.title = tx('Kitchen & Outlet Control (demo)');
+    document.title = tx('Kitchen Crayons (demo)');
     const b = document.getElementById('lang');
     if (b) {
       b.setAttribute('aria-label', lang === 'hi' ? 'Switch to English' : 'हिंदी में देखें');
@@ -505,7 +602,8 @@ const I18N = (() => {
   return {
     get lang() { return lang; },
     set, tx, missing,
-    name: n => (lang === 'hi' && NAMES[n]) || n,
+    name: n => (lang === 'hi' ? hiName(n) : n),
+    auto,
     unit: u => (lang === 'hi' && UNITS[u]) || u,
     DOW, MON,
   };

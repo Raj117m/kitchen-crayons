@@ -18,7 +18,7 @@ function renderAdmin(root, tab) {
   root.innerHTML = `
   <div class="a-shell">
    <aside class="a-side">
-    <div class="a-brand"><i>K&amp;O</i><span>${tx('Kitchen & Outlet Control')}</span></div>
+    <div class="a-brand"><i>KC</i><span>${tx('Kitchen Crayons')}</span></div>
     <nav class="a-nav" aria-label="${tx('Owner sections')}">${TABS.map(link).join('')}</nav>
     <div class="grow"></div>
     <a class="back" href="#/">${tx('‹ Home')}</a>
@@ -74,7 +74,7 @@ function renderAdmin(root, tab) {
   function sellers(rows) {
     const max = Math.max(1, ...rows.map(([, i]) => i.q));
     const pic = n => { const m = Store.d.menu.find(x => x.name === n); return MenuArt.src(m || { name: n }); };
-    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(txn(n))}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:#FD6D03"></i></span></div><span class="bv">${tx('{n} sold', { n: i.q })}</span></div>`).join('')}</div>`;
+    return `<div class="sellers">${rows.map(([n, i]) => `<div class="seller"><img src="${pic(n)}" alt=""><div><div class="sn">${esc(txn(n))}<span>${inr(i.a)}</span></div><span class="bt"><i style="width:${(i.q / max * 100).toFixed(1)}%;background:#E0782B"></i></span></div><span class="bv">${tx('{n} sold', { n: i.q })}</span></div>`).join('')}</div>`;
   }
   function trendChart(days, byDate) {
     if (!days.length) return '';
@@ -88,11 +88,11 @@ function renderAdmin(root, tab) {
     days.forEach((d, i) => {
       const cx = L + gw * i + gw / 2, r = byDate[d];
       s += `<g><title>${tx(r.rev - r.exp >= 0 ? '{d}: sales {a}, spent {b}, profit {c}' : '{d}: sales {a}, spent {b}, loss {c}', { d: fmtDay(d), a: inr(r.rev), b: inr(r.exp), c: inr(Math.abs(r.rev - r.exp)) })}</title>
-        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="3" fill="#14A65A" class="b" style="--i:${i}"/>
-        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="3" fill="#FD6D03" class="b" style="--i:${i}"/></g>`;
+        <rect x="${cx - bw - 1}" y="${y(r.rev)}" width="${bw}" height="${T + ih - y(r.rev)}" rx="3" fill="#1B8A5A" class="b" style="--i:${i}"/>
+        <rect x="${cx + 1}" y="${y(r.exp)}" width="${bw}" height="${T + ih - y(r.exp)}" rx="3" fill="#E0782B" class="b" style="--i:${i}"/></g>`;
       if (days.length <= 16 || i % Math.ceil(days.length / 14) === 0) s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" class="ax">${shortDay(d)}</text>`;
     });
-    return s + `</svg><div class="legend"><span><i style="background:#14A65A"></i>${tx('Sales')}</span><span><i style="background:#FD6D03"></i>${tx('Raw materials spent')}</span></div>`;
+    return s + `</svg><div class="legend"><span><i style="background:#1B8A5A"></i>${tx('Sales')}</span><span><i style="background:#E0782B"></i>${tx('Raw materials spent')}</span></div>`;
   }
 
   /* ---------- DASHBOARD ---------- */
@@ -219,7 +219,7 @@ function renderAdmin(root, tab) {
       <p class="muted">${tx("Change a name, price or picture here and it shows on the cloud kitchen screen straight away. “Also sold at Swami outlet” puts the item on the outlet's sales list. Past sales keep the price they were sold at.")}</p>
       <p><a class="btn btn-ghost btn-small" href="#/kitchen" target="_blank" rel="noopener">${tx('Open the cloud kitchen screen')}</a></p>
       <div id="menu-ed"></div></section>`;
-    cleanups.push(MenuUI.editor($('#menu-ed', body)));
+    cleanups.push(MenuUI.manager($('#menu-ed', body)));
   }
 
   /* ---------- RECORDS (admin can remove wrong entries) ---------- */
@@ -273,9 +273,9 @@ function renderAdmin(root, tab) {
     const S = slice();
     body.innerHTML = filterBar() + `
       <section class="panel" id="p-comm"><h2>${tx('Commission to pay')}</h2>
-        <p class="muted">${tx('Items sold × rate per item, for each person. Example: 120 items × ₹4 = ₹480.')}</p>
+        <p class="muted">${tx('Items sold × rate for that item, for each person. Example: 120 Pav Bhaji × ₹6 = ₹720.')}</p>
         ${Commission.table(S.sales)}</section>
-      <section class="panel" id="p-rates"><h2>${tx('Commission rates')} <span class="muted">${tx('you decide who gets how much per item')}</span></h2><div id="cm-ed"></div></section>`;
+      <section class="panel" id="p-rates"><h2>${tx('Commission rates')} <span class="muted">${tx('set a rate for each person and each product')}</span></h2><div id="cm-ed"></div></section>`;
     wireFilters(drawCommission);
     Commission.editor($('#cm-ed', body), S.sales, drawCommission);
   }

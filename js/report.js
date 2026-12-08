@@ -17,7 +17,7 @@ const Report = (() => {
     const units = S.sales.reduce((a, r) => a + r.qty, 0);
 
     const doc = new Pdf.Doc(), M = doc.M, IN = doc.inner;
-    doc.footer = tx('Kitchen & Outlet Control (demo)');
+    doc.footer = tx('Kitchen Crayons (demo)');
 
     /* ----- header ----- */
     doc.rect(0, 0, doc.W, 10, C.saffron);
@@ -88,10 +88,12 @@ const Report = (() => {
 
     /* ----- commission ----- */
     doc.ensure(170); doc.heading(tx('Commission to pay'));
-    doc.para(tx('Items sold × rate per item, for each person.'), { size: 11.5, color: C.muted });
+    doc.para(tx('Items sold × rate for that item, for each person.'), { size: 11.5, color: C.muted });
     const cr = Commission.calc(S.sales);
-    doc.table([{ h: tx('Name'), w: 2 }, { h: tx('Where'), w: 2 }, { h: tx('Items sold'), w: 1.3, a: 'r' }, { h: tx('Rate per item'), w: 1.4, a: 'r' }, { h: tx('To pay'), w: 1.5, a: 'r' }],
-      cr.length ? [...cr.map(x => [x.name, tx(Store.outlet(x.outlet).short), String(x.items), x.rate == null ? '–' : inr(x.rate), inr(x.pay)]), [tx('Total'), '', String(cr.reduce((a, x) => a + x.items, 0)), '', inr(comm)]] : [[tx('No sales in this period.'), '', '', '', '']], { sum: cr.length > 0 });
+    const crRows = [];
+    cr.forEach(x => x.lines.forEach((l, i) => crRows.push([i ? '' : x.name, i ? '' : tx(Store.outlet(x.outlet).short), txn(l.itemName), String(l.qty), Commission.rt(l.rate), inr(l.pay)])));
+    doc.table([{ h: tx('Name'), w: 1.6 }, { h: tx('Where'), w: 1.5 }, { h: tx('Item'), w: 1.9 }, { h: tx('Items sold'), w: 1.1, a: 'r' }, { h: tx('Rate'), w: 1.1, a: 'r' }, { h: tx('To pay'), w: 1.4, a: 'r' }],
+      cr.length ? [...crRows, [tx('Total'), '', '', String(cr.reduce((a, x) => a + x.items, 0)), '', inr(comm)]] : [[tx('No sales in this period.'), '', '', '', '', '']], { sum: cr.length > 0 });
 
     /* ----- worth a second look ----- */
     const leaks = findLeaks(S);

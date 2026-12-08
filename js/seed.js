@@ -12,8 +12,20 @@
 const Seed = {
   /* Commission per item sold, in rupees. The owner can change these in the dashboard (Commission tab). */
   staff() {
-    return [['swami', 'Ravi', 4], ['swami', 'Sunita', 2], ['kitchen', 'Imran', 4], ['kitchen', 'Pooja', 2]]
-      .map(([outlet, name, rate]) => ({ id: uid(), outlet, name, rate }));
+    /* [outlet, name, rate for other items, {product id: rate for that product}] */
+    return [['swami', 'Ravi', 4, { m1: 6, m3: 2 }], ['swami', 'Sunita', 2, {}], ['kitchen', 'Imran', 4, { m5: 6 }], ['kitchen', 'Pooja', 2, { m4: 5 }]]
+      .map(([outlet, name, rate, rates]) => ({ id: uid(), outlet, name, rate, rates }));
+  },
+  menu() {
+    return [
+      { id: 'm1', name: 'Pav Bhaji', price: 120, img: null, active: true, demo: true, outlet: true },
+      { id: 'm2', name: 'Sandwich', price: 80, img: null, active: true, demo: true, outlet: true },
+      { id: 'm3', name: 'Vada Pav', price: 30, img: null, active: true, demo: true, outlet: true },
+      { id: 'm4', name: 'Masala Dosa', price: 90, img: null, active: true, demo: true, outlet: false },
+      { id: 'm5', name: 'Paneer Roll', price: 110, img: null, active: true, demo: true, outlet: false },
+      { id: 'm6', name: 'Cold Coffee', price: 70, img: null, active: true, demo: true, outlet: false },
+      { id: 'm7', name: 'Masala Chai', price: 20, img: null, active: true, demo: true, outlet: false },
+    ];
   },
   make() {
     let s = 20261204;
@@ -22,18 +34,11 @@ const Seed = {
     const T = today();
     const at = (date, h, m) => { const [y, mo, d] = date.split('-').map(Number); return new Date(y, mo - 1, d, h, m).getTime(); };
 
-    const menu = [
-      { id: 'm1', name: 'Pav Bhaji', price: 120, img: null, active: true, outlet: true },
-      { id: 'm2', name: 'Sandwich', price: 80, img: null, active: true, outlet: true },
-      { id: 'm3', name: 'Vada Pav', price: 30, img: null, active: true, outlet: true },
-      { id: 'm4', name: 'Masala Dosa', price: 90, img: null, active: true, outlet: false },
-      { id: 'm5', name: 'Paneer Roll', price: 110, img: null, active: true, outlet: false },
-      { id: 'm6', name: 'Cold Coffee', price: 70, img: null, active: true, outlet: false },
-      { id: 'm7', name: 'Masala Chai', price: 20, img: null, active: true, outlet: false },
-    ];
+    const menu = Seed.menu();
+
     const sales = [], purchases = [], attendance = [], bills = [];
     const staff = Seed.staff();
-    const rateOf = (o, n) => (staff.find(x => x.outlet === o && x.name === n) || {}).rate || 0;
+    const rateOf = (o, n, i) => { const p = staff.find(x => x.outlet === o && x.name === n); return !p ? 0 : (p.rates && typeof p.rates[i] === 'number' ? p.rates[i] : p.rate); };
 
     const cfg = {
       swami: {
@@ -96,7 +101,7 @@ const Seed = {
               let q = Math.round(c.base[itemId] * c.slots[slot] * mult * (0.75 + rnd() * 0.5));
               if (q <= 0) continue;
               const it = menu.find(m => m.id === itemId);
-              sales.push({ id: uid(), outlet: oid, date, slot, itemId, itemName: it.name, qty: q, price: it.price, by: byName, comm: rateOf(oid, byName), ts: tsS });
+              sales.push({ id: uid(), outlet: oid, date, slot, itemId, itemName: it.name, qty: q, price: it.price, by: byName, comm: rateOf(oid, byName, itemId), ts: tsS });
             }
           }
         }
