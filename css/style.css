@@ -524,3 +524,5 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;height:
 @media (prefers-reduced-motion:reduce){.install-card,.mm-cat-in{transition:none;animation:none}}
 .item-row .ir-name{min-width:0;overflow-wrap:anywhere}
 @media(max-width:480px){.tbl{font-size:.8rem}.tbl th{font-size:.6rem;letter-spacing:0}.cm-person{padding:12px 10px}.a-main{padding-left:10px;padding-right:10px}}
+@media(min-width:561px) and (max-width:899px){.a-top-in{padding-right:200px}}
+@media(max-width:899px){body:has(.a-bar) #sync-pill{bottom:calc(76px + env(safe-area-inset-bottom))}}
