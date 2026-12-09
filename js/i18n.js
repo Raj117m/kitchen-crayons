@@ -635,6 +635,16 @@ const I18N = (() => {
     'More options': 'और विकल्प',
     'Photo ready. Tap Save.': 'फोटो तैयार है। सेव दबाएँ।',
     'Search an item, tap it, change the name, price, tag or photo, then Save. It shows on both outlet screens.': 'आइटम खोजें, उस पर टैप करें, नाम, रेट, टैग या फोटो बदलें, फिर सेव दबाएँ। यह दोनों आउटलेट स्क्रीन पर दिखेगा।',
+    'Commission per item': 'हर आइटम पर कमीशन',
+    'same for everyone': 'सबके लिए एक जैसा',
+    'Only you can see this. Items not listed here use each person’s own rate below.': 'यह सिर्फ आपको दिखता है। यहाँ जो आइटम नहीं हैं उन पर हर व्यक्ति का अपना रेट लगेगा।',
+    'per item': 'प्रति आइटम',
+    'Change the rate': 'रेट बदलें',
+    'Tawa Pulao (Pulav)': 'तवा पुलाव',
+    'Grilled sandwiches (big size)': 'ग्रिल्ड सैंडविच (बड़ा साइज़)',
+    'Every Pav Bhaji on the menu': 'मेन्यू की सभी पाव भाजी',
+    'Every Tawa Pulao on the menu': 'मेन्यू के सभी तवा पुलाव',
+    'The big grilled sandwiches, not the mini grills': 'बड़े ग्रिल्ड सैंडविच, मिनी ग्रिल नहीं',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */

@@ -259,11 +259,14 @@ function renderAdmin(root, tab) {
   function drawCommission() {
     const S = slice();
     body.innerHTML = filterBar() + `
+      <section class="panel" id="p-prod"><h2>${tx('Commission per item')} <span class="muted">${tx('same for everyone')}</span></h2><div id="cm-prod"></div>
+        <p class="muted small">${tx('Only you can see this. Items not listed here use each person’s own rate below.')}</p></section>
       <section class="panel" id="p-comm"><h2>${tx('Commission to pay')}</h2>
         <p class="muted">${tx('Items sold × rate for that item, for each person. Example: 120 Pav Bhaji × ₹6 = ₹720.')}</p>
         ${Commission.table(S.sales)}</section>
       <section class="panel" id="p-rates"><h2>${tx('Commission rates')} <span class="muted">${tx('set a rate for each person and each product')}</span></h2><div id="cm-ed"></div></section>`;
     wireFilters(drawCommission);
+    Commission.products($('#cm-prod', body), null);
     Commission.editor($('#cm-ed', body), S.sales, drawCommission);
   }
 

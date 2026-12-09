@@ -655,3 +655,12 @@ button,a,input,select,label,summary{touch-action:manipulation}
   .w-hero{height:152px;margin-top:10px}
 }
 @media(max-width:480px){.btn-add{padding:8px 12px;font-size:.9rem}.mm-find{gap:8px}.mm-find input[type=search]{padding-left:38px;font-size:.95rem}}
+/* commission per item */
+.cp-list{display:grid;gap:8px}
+.cp{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.62);border:1px solid var(--line-2);min-height:62px;flex-wrap:wrap}
+.cp-n{flex:1 1 140px;min-width:0;font-weight:600;line-height:1.25}.cp-n small{display:block;font-weight:500;color:var(--muted);font-size:.74rem;margin-top:2px}
+.cp-r{font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.cp-r small{font-weight:500;color:var(--muted);font-size:.7rem;margin-left:4px}
+.cp-edit{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--primary-d);display:grid;place-items:center;cursor:pointer;flex:none}
+.cp-edit svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cp-edit:hover{background:var(--primary-t)}
+.cp.on .rate{flex:none}.cp.on .rate input{width:90px;min-height:42px}.cp.on .btn{width:auto;margin:0}

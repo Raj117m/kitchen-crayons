@@ -9,14 +9,30 @@
  */
 const Commission = (() => {
   const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  const find = (outlet, name) => (Store.d.staff || []).find(s => s.outlet === outlet && same(s.name, name || ''));
-  /* The rate for one person selling one product: their own rate for it, else their "other items" rate. */
-  const rateOf = (outlet, name, itemId) => {
-    const p = find(outlet, name); if (!p) return 0;
-    const own = itemId && p.rates ? p.rates[itemId] : undefined;
-    return typeof own === 'number' ? own : (p.rate || 0);
+  const find = (outlet, name) => (Store.d.staff || []).find(s => s.outlet === outlet && s.name !== 'All staff' && same(s.name, name || ''));
+  /* Commission per item for everyone (set by the owner, default Rs 4): Pav Bhaji, Tawa Pulao and the big grilled sandwiches.
+     Kept as one hidden "All staff" row per place, so every phone can work out the commission when a sale is saved. */
+  const ALL = 'All staff', DEFAULT = 4;
+  const GROUPS = [
+    { k: 'g_pavbhaji', label: 'Pav Bhaji', hint: 'Every Pav Bhaji on the menu', test: (n) => /pav bhaji/i.test(n) },
+    { k: 'g_pulao', label: 'Tawa Pulao (Pulav)', hint: 'Every Tawa Pulao on the menu', test: (n) => /pula[ov]/i.test(n) },
+    { k: 'g_grilled', label: 'Grilled sandwiches (big size)', hint: 'The big grilled sandwiches, not the mini grills', test: (n, cat) => cat === 'bread' && /grilled/i.test(n) && !/mini/i.test(n) },
+  ];
+  const allRow = outlet => (Store.d.staff || []).find(s => s.outlet === outlet && s.name === ALL);
+  const groupRate = (outlet, k) => { const r = allRow(outlet); return r && r.rates && typeof r.rates[k] === 'number' ? r.rates[k] : (r ? 0 : DEFAULT); };
+  const groupOf = (itemId, itemName) => {
+    const m = Store.menuItem ? Store.menuItem(itemId) : null; const n = itemName || (m && m.name) || '', cat = m && m.cat;
+    return GROUPS.find(g => g.test(n, cat));
   };
-  const paid = r => r.qty * (r.comm != null ? r.comm : rateOf(r.outlet, r.by, r.itemId));
+  /* The rate for one person selling one product: their own rate for it, else the all-staff rate for that kind of item, else their "other items" rate. */
+  const rateOf = (outlet, name, itemId, itemName) => {
+    const p = find(outlet, name);
+    const own = p && itemId && p.rates ? p.rates[itemId] : undefined;
+    if (typeof own === 'number') return own;
+    const g = groupOf(itemId, itemName); if (g) return groupRate(outlet, g.k);
+    return p ? (p.rate || 0) : 0;
+  };
+  const paid = r => r.qty * (r.comm != null ? r.comm : rateOf(r.outlet, r.by, r.itemId, r.itemName));
   const rt = n => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
 
   /* One row per person per outlet (items sold, what is owed), each with one line per product. */
@@ -46,7 +62,7 @@ const Commission = (() => {
 
   /* The owner's controls: set rates per person and per product, remove a person, add a person. */
   function editor(el, sales, onChange) {
-    const staff = Store.d.staff || [];
+    const staff = (Store.d.staff || []).filter(x => x.name !== ALL);
     const listed = new Set(staff.map(s => s.outlet + '|' + s.name.trim().toLowerCase()));
     const unlisted = calc(sales).filter(x => !listed.has(x.outlet + '|' + x.name.trim().toLowerCase()));
     const outletOpts = sel => Store.OUTLETS.map(o => `<option value="${o.id}"${o.id === sel ? ' selected' : ''}>${esc(tx(o.short))}</option>`).join('');
@@ -92,7 +108,7 @@ const Commission = (() => {
       qt = setTimeout(() => { const st = prodState[card.dataset.id] = prodState[card.dataset.id] || { set: new Set(), q: '' }; st.q = e.target.value.trim(); fillProds(card); }, 200);
     });
     const rate = v => { const r = Safe.amount(v, Safe.LIM.rate); if (r === null || r === 'big') { toast(tx('Rate must be a number from 0 to {n}', { n: Safe.LIM.rate }), 'err'); return null; } return r; };
-    const clash = (outlet, name, skipId) => (Store.d.staff || []).some(s => s.id !== skipId && s.outlet === outlet && same(s.name, name));
+    const clash = (outlet, name, skipId) => name === ALL || (Store.d.staff || []).some(s => s.id !== skipId && s.outlet === outlet && same(s.name, name));
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.save) {
@@ -126,5 +142,36 @@ const Commission = (() => {
     };
   }
 
-  return { rateOf, calc, total, table, editor, rt };
+  /* "Commission per item": one line per kind of item with a pencil to change the rate. Owner dashboard only. */
+  function products(el, onChange) {
+    let editing = null;
+    const draw = () => {
+      el.innerHTML = `<div class="cp-list">${GROUPS.map(g => {
+        const r = groupRate('kitchen', g.k);
+        return editing === g.k
+          ? `<div class="cp on" data-k="${g.k}"><span class="cp-n">${tx(g.label)}</span><label class="rate"><span>₹</span><input type="number" inputmode="decimal" min="0" max="${Safe.LIM.rate}" step="any" value="${r}" aria-label="${tx(g.label)}"></label><button class="btn btn-small btn-green" data-cp="save">${tx('Save')}</button><button class="btn btn-small btn-ghost" data-cp="cancel">${tx('Cancel')}</button></div>`
+          : `<div class="cp" data-k="${g.k}"><span class="cp-n">${tx(g.label)}<small>${tx(g.hint)}</small></span><b class="cp-r">${rt(r)}<small>${tx('per item')}</small></b><button class="cp-edit" data-cp="edit" aria-label="${tx('Change the rate')}" title="${tx('Change the rate')}">${ICON.edit}</button></div>`;
+      }).join('')}</div>`;
+      const inp = $('.cp.on input', el); if (inp) { inp.focus(); inp.select(); }
+    };
+    el.onclick = e => {
+      const b = e.target.closest('[data-cp]'); if (!b) return;
+      const k = b.closest('.cp').dataset.k;
+      if (b.dataset.cp === 'edit') { editing = k; draw(); }
+      else if (b.dataset.cp === 'cancel') { editing = null; draw(); }
+      else if (b.dataset.cp === 'save') {
+        const v = Safe.amount($('input', b.closest('.cp')).value, Safe.LIM.rate);
+        if (v === null || v === 'big') { toast(tx('Rate must be a number from 0 to {n}', { n: Safe.LIM.rate }), 'err'); return; }
+        Store.OUTLETS.forEach(o => {
+          const row = allRow(o.id), cur = {};
+          GROUPS.forEach(g => { cur[g.k] = groupRate(o.id, g.k); }); cur[k] = v;
+          if (row) Store.update('staff', row.id, { rates: cur }, 'admin'); else Store.add('staff', { outlet: o.id, name: ALL, rate: 0, rates: cur }, 'admin');
+        });
+        editing = null; toast(tx('Saved')); draw(); if (onChange) onChange();
+      }
+    };
+    draw();
+  }
+
+  return { rateOf, calc, total, table, editor, rt, products };
 })();
