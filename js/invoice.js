@@ -12,7 +12,10 @@ const InvoiceUI = (() => {
   const biz = () => {
     let o = {}; try { o = JSON.parse(localStorage.getItem(K_BIZ)) || {}; } catch (e) { o = {}; }
     const out = {}; Object.keys(DEFAULT_BIZ).forEach(k => { out[k] = typeof o[k] === 'string' ? Safe.text(o[k], 80) : DEFAULT_BIZ[k]; });
-    if (!out.name) out.name = DEFAULT_BIZ.name; return out;
+    if (!out.name) out.name = DEFAULT_BIZ.name;
+    if (!out.upi) out.upi = DEFAULT_BIZ.upi;                 // the payment QR is always on the invoice
+    if (!out.payee) out.payee = DEFAULT_BIZ.payee;
+    return out;
   };
   const nextNo = () => (parseInt(localStorage.getItem(K_NO), 10) || 0) + 1;
   const prefix = b => (b.name.match(/\b\w/g) || ['I']).join('').toUpperCase().slice(0, 4);
@@ -81,14 +84,14 @@ const InvoiceUI = (() => {
     doc.text(inr(inv.total), M + IN - 14, doc.y + 31, { size: 22, weight: 800, align: 'right' });
     doc.y += 70;
 
-    if (b.upi) {
+    {
       const w = 230; doc.ensure(w + 160);
       const h = payCard(doc, b, inv, M + IN - w, doc.y, w);
       const y0 = doc.y; doc.text(tx('Pay by UPI'), M, y0 + 22, { size: 14, weight: 700 });
       doc.text(tx('Open any UPI app, scan the code and confirm the amount.'), M, y0 + 44, { size: 12, color: C.muted, max: IN - w - 30 });
       if (b.note) doc.text(b.note, M, y0 + 78, { size: 13, color: C.muted, max: IN - w - 30 });
       doc.y = y0 + h + 10;
-    } else if (b.note) doc.para(b.note, { size: 13, color: C.muted });
+    }
     return doc;
   }
 
