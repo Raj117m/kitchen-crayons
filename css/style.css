@@ -643,3 +643,15 @@ button,a,input,select,label,summary{touch-action:manipulation}
   .item-row{gap:6px 10px}.item-row .ir-name{flex:1 1 96px}
   .stepper button{width:36px;height:40px}.stepper input{width:38px}
 }
+/* v28: a wide scroller inside a step must never widen the whole screen */
+.w-grid{grid-template-columns:minmax(0,1fr)}
+.w-grid > .sec,.a-main > *,.dgrid > *{min-width:0}
+@media(min-width:900px){.w-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* phone: one step at a time, like an app */
+@media(max-width:899px){
+  .w-grid > .sec{display:none}
+  .w-grid > .sec.on{display:block}
+  .w-grid{margin-top:12px}
+  .w-hero{height:152px;margin-top:10px}
+}
+@media(max-width:480px){.btn-add{padding:8px 12px;font-size:.9rem}.mm-find{gap:8px}.mm-find input[type=search]{padding-left:38px;font-size:.95rem}}

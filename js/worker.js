@@ -70,11 +70,23 @@ function renderWorker(root, outletId) {
 
   const cleanups = [];
 
-  /* phone: the bottom bar jumps to a step and lights up the step on screen. (A laptop shows all steps side by side.) */
-  const bar = $('.w-bar', root);
-  bar.onclick = e => { const b = e.target.closest('[data-go]'); const t = b && $('#' + b.dataset.go, root); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  /* phone: the bottom bar switches between steps, one step on screen at a time, sliding sideways (a laptop shows all steps side by side) */
+  const bar = $('.w-bar', root), phone = matchMedia('(max-width:899px)'), grid = $('.w-grid', root);
+  let curStep = steps[0][0];
+  const showStep = (id, dir) => {
+    const t = $('#' + id, root); if (!t) return;
+    const prev = curStep; curStep = id;
+    $$('.w-grid > .sec', root).forEach(x => x.classList.toggle('on', x.id === id));
+    $$('button', bar).forEach(b => b.classList.toggle('on', b.dataset.go === id));
+    if (!phone.matches) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (prev !== id) { window.scrollTo(0, 0); Motion.slide(t, dir || (steps.findIndex(x => x[0] === id) > steps.findIndex(x => x[0] === prev) ? 1 : -1)); }
+  };
+  root._wStep = d => { const i = steps.findIndex(x => x[0] === curStep) + d; if (steps[i]) showStep(steps[i][0], d); };
+  bar.onclick = e => { const b = e.target.closest('[data-go]'); if (b) showStep(b.dataset.go); };
+  showStep(curStep);
+  cleanups.push(() => { root._wStep = null; });
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) $$('button', bar).forEach(b => b.classList.toggle('on', b.dataset.go === en.target.id)); }), { rootMargin: '-30% 0px -60% 0px' });
+    const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && !phone.matches) $$('button', bar).forEach(b => b.classList.toggle('on', b.dataset.go === en.target.id)); }), { rootMargin: '-30% 0px -60% 0px' });
     $$('.w-grid > .sec', root).forEach(x => io.observe(x));
     cleanups.push(() => io.disconnect());
   }
