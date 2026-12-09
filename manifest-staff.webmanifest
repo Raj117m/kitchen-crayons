@@ -1,0 +1,16 @@
+{
+  "id": "kitchen-crayons-outlets",
+  "name": "Kitchen Crayons Outlets",
+  "short_name": "KC Outlets",
+  "description": "Daily sales, raw materials and invoices for the Kitchen Crayons outlets.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E9EFF7",
+  "theme_color": "#2B4C9B",
+  "icons": [
+    { "src": "assets/icons/staff-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icons/staff-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

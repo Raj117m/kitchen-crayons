@@ -1,45 +1,39 @@
 /*
- * The ONE worker screen. Same code for the Swami outlet and the Cloud Kitchen.
- * One page, three big steps: 1 Punch in, 2 What was sold, 3 Raw materials bought.
- * (Cloud kitchen also gets a 4th card: the menu.)
- * Any day up to 30 days back can be filled in; late entries are flagged for the founder.
+ * The ONE worker screen. Same code for the Swamy outlet and the Cloud Kitchen.
+ * Two big steps: 1 What was sold (tap or search the menu), 2 Raw materials bought (photograph the bill).
+ * (Cloud kitchen also gets the menu and the invoice.)
+ * Any day up to 30 days back can be filled in; late entries are flagged for the owner.
  */
 function renderWorker(root, outletId) {
   const O = Store.outlet(outletId), isKitchen = outletId === 'kitchen';
   const lastName = () => localStorage.getItem('kod.name') || '';
   const st = {
     saleDate: today(), saleSlot: currentSlot(), qty: {},
-    buyDate: today(), rows: [blankRow()], bill: null, billText: '',
+    buyDate: today(), rows: [], bill: null,
   };
-  function blankRow() { return { name: '', qty: '', unit: 'kg', amount: '' }; }
   const units = ['kg', 'g', 'L', 'pkt', 'pcs', 'dozen'];
+  const open = { set: new Set(), q: '' };
 
   const heroImg = isKitchen ? ['hero-kitchen', tx('Pav bhaji cooking on a big flat griddle')] : ['hero-outlet', tx('Pav bhaji served on a paper plate at a street cart')];
-  const steps = [['c-punch', 'Punch in', 'clock'], ['c-sales', 'Sales', 'cart'], ['c-buy', 'Raw materials', 'bag']].concat(isKitchen ? [['c-menu', 'Menu', 'menu'], ['c-inv', 'Invoice', 'doc']] : []);
+  const steps = [['c-sales', 'Sales', 'cart'], ['c-buy', 'Raw materials', 'bag']].concat(isKitchen ? [['c-menu', 'Menu', 'menu'], ['c-inv', 'Invoice', 'doc']] : []);
   const H = (n, t, extra = '') => `<div class="sec-h">${n ? `<span class="n">${n}</span>` : ''}<h2>${tx(t)}</h2>${extra}</div>`;
   root.innerHTML = `
   <header class="w-hero"><img src="assets/photos/${heroImg[0]}.webp" alt="${heroImg[1]}" data-parallax="0.3">
-    <a class="back" href="#/">${tx('‹ Home')}</a>
+    ${APP_MODE === 'owner' ? `<a class="back" href="#/admin">${tx('‹ Dashboard')}</a>` : `<a class="back" href="#/">${tx('‹ Home')}</a>`}
     <div class="w-title"><div class="label">${tx(isKitchen ? 'Kitchen staff' : 'Cart staff')}</div><h1 data-split>${esc(tx(O.name))}</h1><div class="sub" id="w-today"></div></div></header>
 
   <div class="w-grid">
-  <section class="sec" id="c-punch">
-    ${H(1, 'Punch in')}
-    <label class="lbl">${tx('Your name')}
-      <input id="w-name" type="text" autocomplete="off" list="w-names" placeholder="${tx('Type your name')}" maxlength="30" value="${esc(lastName())}">
-      <datalist id="w-names"></datalist>
-    </label>
-    <button class="btn btn-big btn-green" id="b-punch">${tx('Punch In')}</button>
-    <div id="punch-msg" class="msg" hidden></div>
-    <div id="punch-list" class="chips-out"></div>
-  </section>
-
   <section class="sec" id="c-sales">
-    ${H(2, 'What was sold')}
+    ${H(1, 'What was sold')}
+    <label class="lbl">${tx('Your name')}
+      <input id="w-name" type="text" autocomplete="off" placeholder="${tx('Type your name')}" maxlength="30" value="${esc(lastName())}">
+    </label>
     <p class="hint">${tx('Forgot to enter sales on an earlier day? Pick that day below, then enter what was sold.')}</p>
     <div class="lbl">${tx('Which day?')}</div><div class="chips" id="s-dates"></div>
     <div class="lbl">${tx('Which part of the day?')}</div><div class="chips" id="s-slots"></div>
     <div id="s-flag"></div>
+    <div class="mm-search"><input type="search" id="s-q" placeholder="${tx('Search an item (e.g. paneer)')}" autocomplete="off"></div>
+    <div id="s-sel"></div>
     <div id="s-items"></div>
     <div class="total-row" id="s-total"></div>
     <button class="btn btn-big" id="b-sales">${tx('Save sales')}</button>
@@ -47,33 +41,29 @@ function renderWorker(root, outletId) {
   </section>
 
   <section class="sec" id="c-buy">
-    ${H(3, 'Raw materials bought')}
+    ${H(2, 'Raw materials bought')}
     <div class="lbl">${tx('Which day?')}</div><div class="chips" id="b-dates"></div>
     <div id="b-flag"></div>
     <div class="bill-box">
-      <label class="btn btn-ghost btn-wide" style="margin-top:0">${tx('Take or choose a bill photo')}<input type="file" accept="image/*" capture="environment" hidden id="b-photo"></label>
+      <label class="btn btn-big btn-wide" style="margin-top:0">${ICON.cart}${tx('Take or choose a bill photo')}<input type="file" accept="image/*" capture="environment" hidden id="b-photo"></label>
       <div class="muted small">${tx('The photo is read on this phone. It is not sent to any AI service.')}</div>
-      <button class="linklike" id="b-mock">${tx('No bill handy? Use a sample bill (demo)')}</button>
       <div id="b-status" class="msg" hidden></div>
     </div>
     <div id="b-rows"></div>
-    <button class="btn btn-ghost btn-wide" id="b-add">${tx('+ Add another item')}</button>
     <div class="total-row" id="b-total"></div>
-    <button class="btn btn-big" id="b-save">${tx('Save raw materials')}</button>
+    <button class="btn btn-big" id="b-save" hidden>${tx('Save raw materials')}</button>
   </section>
 
   ${isKitchen ? `<section class="sec" id="c-menu">
-    ${H(4, 'Menu')}
+    ${H(3, 'Menu')}
     <div id="m-view"></div>
   </section>` : ''}
 
   ${isKitchen ? `<section class="sec" id="c-inv">
-    ${H(5, 'Invoice')}
+    ${H(4, 'Invoice')}
     <p class="hint">${tx('Make a PDF invoice for a customer and send it on WhatsApp.')}</p>
     <div id="inv-root"></div>
   </section>` : ''}
-
-  <section class="sec" id="c-recent">${H('', 'Last 7 days')}<div id="r-body"></div></section>
   </div>
   <nav class="w-bar" aria-label="${tx('Steps')}">${steps.map(([id, l, ic]) => `<button type="button" data-go="${id}">${ICON[ic]}<span>${tx(l)}</span></button>`).join('')}</nav>
   <footer class="foot">${creditsLine()}</footer>`;
@@ -105,14 +95,10 @@ function renderWorker(root, outletId) {
     };
     draw(); return draw;
   }
-  const lateFlag = date => date < today() ? `<div class="flag">${txp(dayDiff(date, today()), 'Saving for <b>{d}</b> ({n} day back). The founder will see this as a late entry.', 'Saving for <b>{d}</b> ({n} days back). The founder will see this as a late entry.', { d: fmtDay(date) })}</div>` : '';
+  const lateFlag = date => date < today() ? `<div class="flag">${txp(dayDiff(date, today()), 'Saving for <b>{d}</b> ({n} day back). The owner will see this as a late entry.', 'Saving for <b>{d}</b> ({n} days back). The owner will see this as a late entry.', { d: fmtDay(date) })}</div>` : '';
 
-  /* ---------- header + names ---------- */
+  /* ---------- header + name ---------- */
   $('#w-today', root).textContent = tx('Today is {d}', { d: fmtDay(today()) });
-  function drawNames() {
-    const names = [...new Set(Store.d.attendance.filter(a => a.outlet === outletId).map(a => a.name))].sort();
-    $('#w-names', root).innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
-  }
   const nameEl = $('#w-name', root);
   const needName = () => {
     const n = Safe.text(nameEl.value, Safe.LIM.person);
@@ -120,55 +106,47 @@ function renderWorker(root, outletId) {
     localStorage.setItem('kod.name', n); return n;
   };
 
-  /* ---------- 1. punch in ---------- */
-  function drawPunchList() {
-    const rows = Store.d.attendance.filter(a => a.outlet === outletId && a.date === today()).sort((a, b) => a.time.localeCompare(b.time));
-    $('#punch-list', root).innerHTML = rows.length ? tx('Punched in today: ') + rows.map(r => `<span class="pill">${esc(r.name)} · ${esc(r.time)}</span>`).join(' ') : `<span class="muted">${tx('No one has punched in today yet.')}</span>`;
-  }
-  function showPunchMsg(html, kind) { const m = $('#punch-msg', root); m.hidden = false; m.className = 'msg ' + kind; m.innerHTML = (kind === 'good' ? '<span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '') + '<div>' + html + '</div>'; }
-  function punch(date, time) {
-    const name = needName(); if (!name) return;
-    const dup = Store.d.attendance.find(a => a.outlet === outletId && a.date === date && a.name.toLowerCase() === name.toLowerCase());
-    if (dup) { showPunchMsg(tx('{name} is already punched in for {d} at {time}.', { name: esc(dup.name), d: fmtDay(date), time: esc(dup.time) }), 'warn'); return; }
-    Store.add('attendance', { outlet: outletId, date, time, name, ts: Date.now() }, 'worker');
-    showPunchMsg(tx('<b>{name}</b> punched in at <b>{time}</b>.', { name: esc(name), time: esc(time) }), 'good');
-    drawPunchList(); drawNames(); drawRecent();
-    Motion.burst($('#b-punch', root));
-  }
-  $('#b-punch', root).onclick = () => punch(today(), nowHM());
-  nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') punch(today(), nowHM()); });
-
-  /* ---------- 2. sales ---------- */
-  const slotsEl = $('#s-slots', root);
+  /* ---------- 1. sales: search, then tap a group, then tap + ---------- */
+  const slotsEl = $('#s-slots', root), itemsEl = $('#s-items', root), selEl = $('#s-sel', root);
   function drawSlots() {
     slotsEl.innerHTML = SLOTS.map(s => `<button class="chip${st.saleSlot === s.id ? ' on' : ''}" data-s="${s.id}">${s.label}<small>${s.hint}</small></button>`).join('');
   }
   slotsEl.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { st.saleSlot = b.dataset.s; drawSlots(); } };
 
-  function drawSaleRows() {
-    const items = Store.itemsFor(outletId);
-    $('#s-items', root).innerHTML = items.map(m => `
+  const row = m => `
       <div class="item-row" data-id="${m.id}">
-        <img src="${MenuArt.src(m)}" alt="">
+        <img src="${MenuArt.src(m)}" alt="" loading="lazy" decoding="async">
         <div class="ir-name">${esc(txn(m.name))}<small>${tx('{p} each', { p: inr(m.price) })}</small></div>
         <div class="stepper"><button data-d="-1" aria-label="${tx('One less {name}', { name: esc(txn(m.name)) })}">−</button>
           <input type="number" inputmode="numeric" min="0" max="10000" value="${st.qty[m.id] || 0}" aria-label="${tx('{name} sold', { name: esc(txn(m.name)) })}"><button data-d="1" aria-label="${tx('One more {name}', { name: esc(txn(m.name)) })}">+</button></div>
-      </div>`).join('') || `<p class="muted">${tx('No items to sell yet. Ask the founder to add items to the menu.')}</p>`;
+      </div>`;
+  function drawSaleRows() {
+    const items = Store.itemsFor(outletId);
+    if (!items.length) { itemsEl.innerHTML = `<p class="muted">${tx('No items to sell yet. Ask the owner to add items to the menu.')}</p>`; updSaleTotal(); return; }
+    MenuUI.cats(itemsEl, MenuUI.groupItems(items, open.q), g => g.items.map(row).join(''), open);
     updSaleTotal();
+  }
+  function drawSel() {
+    const items = Store.itemsFor(outletId).filter(m => (st.qty[m.id] || 0) > 0);
+    selEl.innerHTML = items.length ? `<div class="sel-box"><b>${tx('Added')}</b>${items.map(m => `<button class="chip on" data-un="${m.id}" aria-label="${tx('Remove {name}', { name: esc(txn(m.name)) })}">${esc(txn(m.name))} ×${st.qty[m.id]} ✕</button>`).join('')}</div>` : '';
   }
   function updSaleTotal() {
     const items = Store.itemsFor(outletId);
     let units = 0, amt = 0;
     items.forEach(m => { const q = st.qty[m.id] || 0; units += q; amt += q * m.price; });
     $('#s-total', root).innerHTML = units ? `<span>${txp(units, '{n} item', '{n} items')}</span><b>${inr(amt)}</b>` : `<span class="muted">${tx('Nothing entered yet')}</span>`;
+    drawSel();
   }
-  $('#s-items', root).onclick = e => {
+  let qt = 0;
+  $('#s-q', root).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { open.q = e.target.value.trim(); drawSaleRows(); }, 160); };
+  selEl.onclick = e => { const b = e.target.closest('[data-un]'); if (!b) return; delete st.qty[b.dataset.un]; const inp = $(`.item-row[data-id="${b.dataset.un}"] input`, itemsEl); if (inp) inp.value = 0; updSaleTotal(); };
+  itemsEl.onclick = e => {
     const b = e.target.closest('[data-d]'); if (!b) return;
-    const row = b.closest('.item-row'), id = row.dataset.id;
+    const r = b.closest('.item-row'), id = r.dataset.id;
     st.qty[id] = Math.min(Safe.LIM.qty, Math.max(0, (st.qty[id] || 0) + Number(b.dataset.d)));
-    $('input', row).value = st.qty[id]; updSaleTotal();
+    $('input', r).value = st.qty[id]; updSaleTotal();
   };
-  $('#s-items', root).oninput = e => {
+  itemsEl.oninput = e => {
     if (e.target.tagName !== 'INPUT') return;
     const q = Math.min(Safe.LIM.qty, Math.max(0, Math.floor(num(e.target.value))));
     if (num(e.target.value) > Safe.LIM.qty) { e.target.value = q; toast(tx('10,000 is the most for one item'), 'err'); }
@@ -182,114 +160,95 @@ function renderWorker(root, outletId) {
     const tot = rows.reduce((a, r) => a + r.qty * r.price, 0);
     el.innerHTML = `<div class="saved"><b>${tx('Already saved for {d}:', { d: fmtDay(st.saleDate) })}</b> ${Object.entries(by).map(([n, v]) => `${esc(txn(n))} ×${v.q}`).join(', ')} <b>= ${inr(tot)}</b></div>`;
   }
-  const redrawSaleDates = dateChips($('#s-dates', root), () => st.saleDate, v => { st.saleDate = v; }, () => { $('#s-flag', root).innerHTML = lateFlag(st.saleDate); drawSaleSaved(); });
+  dateChips($('#s-dates', root), () => st.saleDate, v => { st.saleDate = v; }, () => { $('#s-flag', root).innerHTML = lateFlag(st.saleDate); drawSaleSaved(); });
   $('#b-sales', root).onclick = () => {
     const name = needName(); if (!name) return;
     const items = Store.itemsFor(outletId).filter(m => (st.qty[m.id] || 0) > 0);
     if (!items.length) { toast(tx('Enter at least one item sold'), 'err'); return; }
     const ts = Date.now();   // each sale keeps the rate it was made at, so a later rate change never rewrites old pay
     Store.addMany('sales', items.map(m => ({ outlet: outletId, date: st.saleDate, slot: st.saleSlot, itemId: m.id, itemName: m.name, qty: st.qty[m.id], price: m.price, by: name, comm: Commission.rateOf(outletId, name, m.id), ts })), 'worker');
-    st.qty = {}; drawSaleRows(); drawSaleSaved(); drawRecent();
+    st.qty = {}; drawSaleRows(); drawSaleSaved();
     toast(tx('Sales saved for {d}', { d: fmtDay(st.saleDate) }));
   };
 
-  /* ---------- 3. raw materials ---------- */
+  /* ---------- 2. raw materials: photograph the bill, check the lines, save ---------- */
   function drawBuyRows() {
     $('#b-rows', root).innerHTML = st.rows.map((r, i) => `
       <div class="buy-row" data-i="${i}">
-        <input type="text" data-k="name" placeholder="${tx('What did you buy? (e.g. Onion)')}" value="${esc(r.name)}" maxlength="40">
+        <input type="text" data-k="name" value="${esc(r.name)}" maxlength="40" aria-label="${tx('Item')}">
         <div class="br2">
-          <input type="number" inputmode="decimal" min="0" max="10000" step="any" data-k="qty" placeholder="${tx('How much')}" value="${esc(r.qty)}">
-          <select data-k="unit">${units.map(u => `<option value="${u}"${u === r.unit ? ' selected' : ''}>${txu(u)}</option>`).join('')}</select>
-          <input type="number" inputmode="decimal" min="0" max="1000000" step="any" data-k="amount" placeholder="${tx('₹ paid')}" value="${esc(r.amount)}">
-          ${st.rows.length > 1 ? `<button class="x" data-del="${i}" aria-label="${tx('Remove this line')}">${tx('Remove')}</button>` : ''}
+          <input type="number" inputmode="decimal" min="0" max="10000" step="any" data-k="qty" value="${esc(r.qty)}" aria-label="${tx('How much')}">
+          <select data-k="unit" aria-label="${tx('Unit')}">${units.map(u => `<option value="${u}"${u === r.unit ? ' selected' : ''}>${txu(u)}</option>`).join('')}</select>
+          <input type="number" inputmode="decimal" min="0" max="1000000" step="any" data-k="amount" value="${esc(r.amount)}" aria-label="${tx('₹ paid')}">
+          <button class="x" data-del="${i}" aria-label="${tx('Remove this line')}">${tx('Remove')}</button>
         </div>
       </div>`).join('');
+    $('#b-save', root).hidden = !st.rows.length;
     updBuyTotal();
   }
   function updBuyTotal() {
     const t = st.rows.reduce((a, r) => a + num(r.amount), 0);
-    $('#b-total', root).innerHTML = t ? `<span>${tx('Total paid')}</span><b>${inr(t)}</b>` : `<span class="muted">${tx('Nothing entered yet')}</span>`;
+    $('#b-total', root).innerHTML = st.rows.length ? `<span>${tx('Total paid')}</span><b>${inr(t)}</b>` : '';
   }
   const rowsEl = $('#b-rows', root);
   rowsEl.oninput = rowsEl.onchange = e => { const k = e.target.dataset.k; if (!k) return; st.rows[e.target.closest('.buy-row').dataset.i][k] = e.target.value; updBuyTotal(); };
   rowsEl.onclick = e => { const b = e.target.closest('[data-del]'); if (b) { st.rows.splice(+b.dataset.del, 1); drawBuyRows(); } };
-  $('#b-add', root).onclick = () => { st.rows.push(blankRow()); drawBuyRows(); const l = $$('.buy-row input[data-k=name]', root).pop(); if (l) l.focus(); };
   const redrawBuyDates = dateChips($('#b-dates', root), () => st.buyDate, v => { st.buyDate = v; }, () => { $('#b-flag', root).innerHTML = lateFlag(st.buyDate); });
 
-  function applyBill(res, mocked) {
-    const p = res.parsed; st.bill = { thumb: res.thumb, mock: mocked };
+  function applyBill(res) {
+    const p = res.parsed; st.bill = { thumb: res.thumb };
     const lines = p.lines.length ? p.lines.map(l => ({ name: l.name, qty: String(l.qty), unit: l.unit, amount: String(l.amount) }))
-      : (p.total ? [{ name: tx('Bill total (check items)'), qty: '1', unit: 'pcs', amount: String(p.total) }] : [blankRow()]);
+      : (p.total ? [{ name: tx('Bill total (check items)'), qty: '1', unit: 'pcs', amount: String(p.total) }] : []);
     st.rows = lines;
     if (p.date && p.date <= today() && p.date >= addDays(today(), -30)) { st.buyDate = p.date; redrawBuyDates(); $('#b-flag', root).innerHTML = lateFlag(st.buyDate); }
     drawBuyRows();
     const sum = lines.reduce((a, l) => a + num(l.amount), 0);
-    const m = $('#b-status', root); m.hidden = false; m.className = 'msg good';
-    m.innerHTML = (mocked ? tx('<b>Sample bill (mock, not read from a photo).</b> ') : '') + txp(lines.length, 'Filled {n} line. Please check each box and correct anything wrong.', 'Filled {n} lines. Please check each box and correct anything wrong.') +
-      (p.total && Math.round(p.total) !== Math.round(sum) ? `<br><b>${tx('Bill total says {a} but lines add up to {b}. Please check.', { a: inr(p.total), b: inr(sum) })}</b>` : '') +
-      (res.thumb && res.thumb !== 'sample' ? `<br><img class="thumb" src="${esc(res.thumb)}" alt="${tx('Bill photo')}">` : '');
+    const m = $('#b-status', root); m.hidden = false; m.className = 'msg ' + (lines.length ? 'good' : 'warn');
+    m.innerHTML = lines.length
+      ? txp(lines.length, 'Read {n} line from the bill. Please check each one and fix anything wrong.', 'Read {n} lines from the bill. Please check each one and fix anything wrong.') +
+        (p.total && Math.round(p.total) !== Math.round(sum) ? `<br><b>${tx('Bill total says {a} but lines add up to {b}. Please check.', { a: inr(p.total), b: inr(sum) })}</b>` : '') +
+        (res.thumb && res.thumb !== 'sample' ? `<br><img class="thumb" src="${esc(res.thumb)}" alt="${tx('Bill photo')}">` : '')
+      : tx('Could not find any items on that photo. Try again in good light, with the bill flat and the writing filling the picture.');
   }
   $('#b-photo', root).onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     const m = $('#b-status', root); m.hidden = false; m.className = 'msg';
     const prob = Safe.photoProblem(f);
     if (prob) { m.className = 'msg warn'; m.textContent = prob; e.target.value = ''; return; }
-    try { applyBill(await Bill.read(f, t => { m.textContent = t; }), false); }
+    try { applyBill(await Bill.read(f, t => { m.textContent = t; })); }
     catch (err) {
       m.className = 'msg warn';
-      m.textContent = tx(err.message === 'offline' ? 'Could not load the bill reader (no internet?). You can type the items below, or try the sample bill.' : 'Could not read that photo. Please type the items below.');
+      m.textContent = tx(err.message === 'offline' ? 'Could not load the bill reader. Check the internet and try the photo again.' : 'Could not read that photo. Please try another one.');
     }
     e.target.value = '';
   };
-  $('#b-mock', root).onclick = () => applyBill(Bill.mock(), true);
   $('#b-save', root).onclick = () => {
     const name = needName(); if (!name) return;
     const L = Safe.LIM;
     const rows = st.rows.filter(r => Safe.text(r.name) || num(r.amount)).map(r => ({ name: Safe.text(r.name, L.name), qty: Safe.amount(r.qty || 0, L.qty), unit: units.includes(r.unit) ? r.unit : 'pcs', amount: Safe.amount(r.amount, L.amount) }));
-    if (!rows.length) { toast(tx('Enter what you bought'), 'err'); return; }
+    if (!rows.length) { toast(tx('Take a photo of the bill first'), 'err'); return; }
     if (rows.some(r => r.qty === 'big' || r.amount === 'big')) { toast(tx('A number is too big. Please check the lines.'), 'err'); return; }
     const bad = rows.find(r => !r.name || !r.amount || r.qty === null);
     if (bad) { toast(tx('Each line needs a name and the ₹ paid'), 'err'); return; }
     let billId = null;
-    if (st.bill) { billId = uid(); Store.d.bills.push({ id: billId, thumb: st.bill.thumb, mock: !!st.bill.mock }); }
+    if (st.bill) { billId = uid(); Store.add('bills', { id: billId, thumb: st.bill.thumb, mock: false }, 'worker'); }
     const ts = Date.now();
     Store.addMany('purchases', rows.map(r => ({ outlet: outletId, date: st.buyDate, name: r.name, qty: r.qty, unit: r.unit, amount: r.amount, by: name, ts, billId })), 'worker');
-    st.rows = [blankRow()]; st.bill = null; $('#b-status', root).hidden = true;
-    drawBuyRows(); drawRecent(); toast(tx('Raw materials saved for {d}', { d: fmtDay(st.buyDate) }));
+    st.rows = []; st.bill = null; $('#b-status', root).hidden = true;
+    drawBuyRows(); toast(tx('Raw materials saved for {d}', { d: fmtDay(st.buyDate) }));
   };
 
-  /* ---------- 4. menu (cloud kitchen only) ---------- */
-  if (isKitchen) {
-    cleanups.push(MenuUI.manager($('#m-view', root)));
-  }
-
-  /* ---------- 5. invoice (cloud kitchen only) ---------- */
+  /* ---------- 3. menu and 4. invoice (cloud kitchen only) ---------- */
+  if (isKitchen) cleanups.push(MenuUI.manager($('#m-view', root), { scopes: false }));
   if (isKitchen) cleanups.push(InvoiceUI.render($('#inv-root', root)));
 
-  /* ---------- recent days overview (shows gaps so they can be filled in) ---------- */
-  function drawRecent() {
-    const t = today(), d = Store.d;
-    const rows = [];
-    for (let i = 0; i < 7; i++) {
-      const date = addDays(t, -i);
-      const sa = d.sales.filter(s => s.outlet === outletId && s.date === date);
-      const pu = d.purchases.filter(s => s.outlet === outletId && s.date === date);
-      const at = d.attendance.filter(s => s.outlet === outletId && s.date === date);
-      const rev = sa.reduce((a, r) => a + r.qty * r.price, 0), exp = pu.reduce((a, r) => a + r.amount, 0);
-      rows.push(`<tr><td>${i === 0 ? tx('Today') : i === 1 ? tx('Yesterday') : fmtDay(date)}</td>
-        <td>${at.length ? at.length : `<span class="miss">${tx('none')}</span>`}</td>
-        <td>${sa.length ? inr(rev) : (i === 0 ? '<span class="muted">–</span>' : `<span class="miss">${tx('not entered')}</span>`)}</td>
-        <td>${pu.length ? inr(exp) : '<span class="muted">–</span>'}</td></tr>`);
-    }
-    $('#r-body', root).innerHTML = `<table class="mini"><thead><tr><th>${tx('Day')}</th><th>${tx('Punch-in')}</th><th>${tx('Sales')}</th><th>${tx('Bought')}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
-  }
-
   /* ---------- first paint + live updates ---------- */
-  drawNames(); drawPunchList(); drawSlots(); drawSaleRows(); drawSaleSaved(); drawBuyRows(); drawRecent();
+  drawSlots(); drawSaleRows(); drawSaleSaved(); drawBuyRows();
   cleanups.push(Store.on(src => {
     // Menu or data changed somewhere else: refresh the bits that depend on it (qty already typed is kept in `st`).
-    drawSaleRows(); drawSaleSaved(); drawPunchList(); drawRecent();
+    if (src === 'sync' && !Store.changed.has('menu') && !Store.changed.has('sales')) return;
+    if (!itemsEl.contains(document.activeElement)) drawSaleRows();
+    drawSaleSaved();
   }));
   return () => cleanups.forEach(f => f && f());
 }

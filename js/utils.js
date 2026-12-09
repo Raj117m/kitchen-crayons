@@ -1,4 +1,9 @@
 /* Small helpers shared by every screen. No libraries. */
+/* Which app this page is: the staff app (outlet screens only) or the owner app (dashboard first). Set on <html data-mode>. */
+const APP_MODE = document.documentElement.dataset.mode === 'owner' ? 'owner' : 'staff';
+/* Shared online data (js/sync.js) is on for the Vercel site; the GitHub demo stays on-device. Add ?sync to test elsewhere. */
+const SYNC_ON = /\.vercel\.app$/.test(location.hostname) || localStorage.getItem('kc.sync') === '1' || /[?&]sync(?![A-Za-z])/.test(location.search);
+if (/[?&]sync(?![A-Za-z])/.test(location.search)) { try { localStorage.setItem('kc.sync', '1'); } catch (e) { /* private mode */ } }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

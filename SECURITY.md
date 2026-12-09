@@ -1,6 +1,9 @@
 # Security
 
-This is a **static demo**: plain files on GitHub Pages, no server, no database, no accounts. Every number lives in the browser that typed it. That shapes what can and cannot be protected.
+Kitchen Crayons runs in two ways, and the protections differ:
+
+- **Demo (GitHub Pages)**: plain files, no server, no database. Every number lives in the browser that typed it. PINs are checked in the browser only.
+- **Shared app (Vercel)**: the same files plus one small serverless function, `api/sync.js`, and a free Upstash Redis store. PINs are checked **on the server**, which hands back a signed pass for that role; the server decides what each role may read or write. See "Shared app" below.
 
 ## Layers in this demo
 
@@ -19,10 +22,24 @@ This is a **static demo**: plain files on GitHub Pages, no server, no database, 
 | **Workers can only add** | Quietly deleting sales or spend. Only the PIN-locked dashboard can remove an entry. | `js/admin.js` |
 | **No secrets in the repo** | Leaked keys. There are none: no API keys, tokens, real names or phone numbers. All data is invented. | whole repo |
 
+## Shared app (Vercel + Upstash)
+
+| Layer | What it does |
+|---|---|
+| **Server-checked PINs** | Three roles: `owner`, `swami` (Swamy outlet), `kitchen` (Cloud kitchen). The PIN is sent over HTTPS to `/api/sync`, compared with a salted scrypt hash in the store, and a signed 30-day pass (HMAC-SHA256) comes back. The pass is kept for the browser tab only. Default PIN is 1234 until the owner changes it in the dashboard (**Change PINs**), so change it first. |
+| **Roles are enforced on the server** | An outlet pass can read only its own place's menu, sales and raw materials, and can only add its own rows. The Cloud kitchen may also edit the shared menu. Only the owner pass can read everything, delete, edit staff and change PINs. A tampered browser cannot get past this. |
+| **Rate limit** | 5 wrong PIN tries a minute per role and address, then a wait. |
+| **Row checks** | Every row written is checked again on the server (ids, dates, number limits, name length, HTML characters removed) and stored as plain JSON. |
+| **No secrets in the repo** | The store address and key are environment variables set by Vercel when the store is connected; the signing secret is generated and kept in the store. |
+| **Two links** | `index.html` (outlets) never shows owner screens; `owner.html` is the owner app (not linked from anywhere, `noindex`). Hiding the owner link is not the protection; the server PIN check is. |
+| **Service worker** | Keeps only the app's own files for offline start. Anything from `/api` is never cached. |
+
 ## Honest limits
 
-- **The PIN is a deterrent, not real security.** Anyone with the phone and developer tools can read or change browser storage. Real protection needs a server that checks each sign-in and decides who may see or change what.
-- **Browser storage is not encrypted.** Do not put real client data in this demo.
+- **In the demo the PIN is a deterrent, not real security.** Anyone with the phone and developer tools can read or change browser storage. Real protection needs a server that checks each sign-in and decides who may see or change what.
+- **Browser storage is not encrypted.** Do not put real client data in the GitHub demo; real data belongs in the shared app.
+- **Shared app limits:** the free store is not an audited bank-grade database; PINs are short, so keep the owner PIN private and change it from the default; anyone who has a phone that is already signed in can use it until the pass expires or the tab closes. Bill photos are read on the phone (never sent to an AI service); only the item lines and a small thumbnail of the bill are saved.
+- **UPI QR on invoices:** the code carries the UPI ID and amount only. The customer's bank app shows the name registered with the bank, which may differ from the label printed on the invoice.
 - **GitHub Pages cannot send security headers.** A few protections only work as real HTTP headers: `frame-ancestors`, `X-Content-Type-Options`, `Strict-Transport-Security`, `Permissions-Policy`. Hosting on Cloudflare Pages or Netlify (both free) would allow a `_headers` file with those.
 - **The bill reader's worker file** is loaded inside a background worker, where hash checks are not supported. It is pinned to an exact version on jsDelivr. Self-hosting the OCR files would remove the outside source completely.
 

@@ -1,0 +1,16 @@
+{
+  "id": "kitchen-crayons-owner",
+  "name": "Kitchen Crayons Owner",
+  "short_name": "KC Owner",
+  "description": "The owner's dashboard for Kitchen Crayons: every outlet, sales, spending, profit and the menu.",
+  "start_url": "./owner.html",
+  "scope": "./owner.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2A1633",
+  "theme_color": "#2A1633",
+  "icons": [
+    { "src": "assets/icons/owner-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icons/owner-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

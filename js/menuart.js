@@ -1,7 +1,7 @@
 /*
  * Menu pictures.
  *  1. A photo uploaded for the item (shrunk and kept in the store) wins.
- *  2. Else a real food photograph from assets/photos, matched by item name.
+ *  2. Else the item's category photo (item.pic), or a food photograph from assets/photos matched by item name.
  *     These are stand-in photos from Wikimedia Commons (see credits.html), to be
  *     replaced with the client's own photos of their own food.
  *  3. Else a plain tile with the item's initials, so a new item never looks broken.
@@ -27,8 +27,8 @@ const MenuArt = (() => {
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
   }
   return {
-    src(item) { return item.img || photo(item.name) || initials(item.name); },
-    hasPhoto(item) { return !!(item.img || photo(item.name)); },
+    src(item) { return item.img || item.pic || photo(item.name) || initials(item.name); },
+    hasPhoto(item) { return !!(item.img || item.pic || photo(item.name)); },
     async fromFile(file, max = 480) {
       const bmp = await createImageBitmap(file);
       const k = Math.min(1, max / Math.max(bmp.width, bmp.height));

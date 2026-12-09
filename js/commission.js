@@ -59,9 +59,18 @@ const Commission = (() => {
           <div class="def"><small>${tx('Other items')}</small>${rateBox(`data-k="rate" aria-label="${tx('Rate for other items')}"`, s.rate)}</div>
           <button class="btn btn-small" data-save="${s.id}">${tx('Save')}</button>
           <button class="x" data-del="${s.id}">${tx('Remove')}</button></div>
-        <div class="cm-items"><div class="lbl">${tx('Rate for each product (empty = the other-items rate)')}</div>
-          <div class="cm-grid">${Store.itemsFor(s.outlet).map(m => `<label class="cm-item"><span>${esc(txn(m.name))}</span>${rateBox(`data-item="${m.id}" aria-label="${esc(txn(m.name))}"`, s.rates && typeof s.rates[m.id] === 'number' ? s.rates[m.id] : null, s.rate)}</label>`).join('')}</div></div>
+        <details class="cm-items"><summary>${tx('Rate for each product')}<small>${txp(Object.keys(s.rates || {}).length, '{n} set', '{n} set')}</small></summary>
+          <p class="muted small">${tx('Empty = the other-items rate')}</p>
+          <div class="mm-search"><input type="search" class="cm-q" placeholder="${tx('Search an item (e.g. paneer)')}" autocomplete="off"></div>
+          <div class="cm-cats"></div></details>
       </div>`;
+    const prodState = {};                                  // per person: which groups are open and the search text
+    const prodGrid = (s, g) => `<div class="cm-grid">${g.items.map(m => `<label class="cm-item"><span>${esc(txn(m.name))}</span>${rateBox(`data-item="${m.id}" aria-label="${esc(txn(m.name))}"`, s.rates && typeof s.rates[m.id] === 'number' ? s.rates[m.id] : null, s.rate)}</label>`).join('')}</div>`;
+    const fillProds = card => {
+      const s = staff.find(x => x.id === card.dataset.id); if (!s) return;
+      const st = prodState[s.id] = prodState[s.id] || { set: new Set(), q: '' };
+      MenuUI.cats($('.cm-cats', card), MenuUI.groupItems(Store.itemsFor(s.outlet), st.q), g => prodGrid(s, g), st);
+    };
     el.innerHTML = `
       <p class="muted small">${tx('A new rate counts from the next sale that is saved. Sales already saved keep the rate they had.')}</p>
       <div class="staff">${staff.map(person).join('') || `<p class="muted">${tx('No one added yet.')}</p>`}</div>
@@ -76,6 +85,13 @@ const Commission = (() => {
         ${rateBox(`id="st-rate" aria-label="${tx('Rate for other items')}"`, null, tx('Rate for other items'))}
         <button class="btn btn-small" id="st-add">${tx('Add person')}</button></div>`;
 
+    el.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('cm-items') && d.open && !$('.cm-cats', d).children.length) fillProds(d.closest('.cm-person')); }, true);
+    let qt = 0;
+    el.addEventListener('input', e => {
+      if (!e.target.classList.contains('cm-q')) return;
+      const card = e.target.closest('.cm-person'); clearTimeout(qt);
+      qt = setTimeout(() => { const st = prodState[card.dataset.id] = prodState[card.dataset.id] || { set: new Set(), q: '' }; st.q = e.target.value.trim(); fillProds(card); }, 200);
+    });
     const rate = v => { const r = Safe.amount(v, Safe.LIM.rate); if (r === null || r === 'big') { toast(tx('Rate must be a number from 0 to {n}', { n: Safe.LIM.rate }), 'err'); return null; } return r; };
     const clash = (outlet, name, skipId) => (Store.d.staff || []).some(s => s.id !== skipId && s.outlet === outlet && same(s.name, name));
     el.onclick = e => {

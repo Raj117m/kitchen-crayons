@@ -1,116 +1,94 @@
-# Kitchen Crayons (demo)
+# Kitchen Crayons by Roshni Dani
 
-A working demo for a food owner who runs a cloud kitchen and also sells from carts at partner outlets (first one: "Swami"). It answers two questions: **what is happening at each place**, and **where is money being lost**.
+A small phone-first app for a cloud kitchen and the Swamy cart outlet. It answers two questions: **what is happening at each place**, and **where might money be leaking**. Staff enter what was sold and photograph the raw-material bill; the owner sees the result.
 
-> **Demo only.** All names, items and numbers are invented sample data. No real client data, phone numbers or keys are in this repo.
+It runs in two ways:
+
+| | Demo (GitHub Pages) | Shared app (Vercel) |
+|---|---|---|
+| Link | <https://raj117m.github.io/kitchen-crayons/> | your `*.vercel.app` address |
+| Data | sample data, stays in each browser | one shared database, every phone sees the same data |
+| PINs | demo PIN **1234**, checked in the browser | checked on the server, default 1234, owner changes them |
+
+> The demo's numbers are invented. Do not type real client data into the GitHub demo.
+
+## Two apps, two links
+
+| Link | Who | What they see |
+|---|---|---|
+| `index.html` (the main address) | outlet staff | only the two places (Swamy outlet, Cloud kitchen). Each has its own PIN and shows only its own data. No owner or dashboard anywhere. |
+| `owner.html` | the owner | dashboard first (owner PIN), and from there every outlet. Not linked from the staff app. |
+
+Both can be installed on a phone like an app (an **Install app** button / card appears on first open; on iPhone: Share, then Add to Home Screen). The owner installs from `owner.html`, staff from the main address.
 
 ## What is in it
 
-One admin app and two simple worker screens. All three read and write the same data, so the menu has one source of truth.
+- **Outlet / kitchen screens:** 1 What was sold (type your name, search an item or open a group, tap +, pick day and part of the day) · 2 Raw materials (photo of the bill only: the phone reads it, staff check the lines and save). The Cloud kitchen screen also has the **Menu** and **Invoice**.
+- **Owner dashboard:** Dashboard, Commission, Menu, Invoice, Records.
+  - **Quick view** (default): revenue, profit, raw-material spend, each place, things to check. Fits one phone screen. A **Detailed view** switch adds charts, best sellers, busy hours, leak checks and weekly/monthly report PDFs.
+  - **Records:** Day, Item, Quantity, Total and Remove. Search an item (for example "paneer tikka") to see only that item with its quantity and total.
+- **Menu:** the real Kitchen Crayons menu (353 items in groups, from the menu cards and PDF), the same for both places. **+ Separate menu** gives one place its own list. The owner (and the Cloud kitchen) can edit it. **Export PDF** makes "Menu by Kitchen Crayons" (dark plum and gold booklet).
+- **Invoice:** pick items (with picture and rate), a PDF is made on the phone with a decorated **Scan to pay** UPI QR (amount filled in), and **Send on WhatsApp** opens with a ready thank-you message.
+- **Commission:** a rate per person, optionally per product.
+- **Hindi / English** switch and an **Explain** mode on every screen.
 
-| Screen | Address | Who | What it does |
-|---|---|---|---|
-| Home | `#/` | anyone | Three big buttons |
-| Swami Outlet | `#/outlet` | worker at the cart | **1 Punch in** (type name, tap button) · **2 What was sold** (tap + / − per item, pick the day and part of the day) · **3 Raw materials bought** (item, how much, ₹ paid; optional bill photo) |
-| Cloud Kitchen | `#/kitchen` | kitchen worker | Same three steps, plus **4 Menu** (edit names, prices, pictures) |
-| Founder Admin | `#/admin` | founder | Dashboard, Menu, Records, Attendance |
+## Run it locally
 
-**Back-dated entries.** Forgot to enter yesterday's sales (say 10 pav bhaji)? Pick that day on the sales step and enter them today. Sales and raw materials can be saved for today, yesterday, 2 days back, or any day in the last 30. Punch-in is for today only. Anything saved on a later day is marked as a *late entry* and shows up in the founder's checks.
-
-**English and Hindi.** The EN / हिंदी switch at the top right of every screen changes every label, button, message, day name, dish name and dashboard line, and the phone remembers the choice. Names people type stay as typed. All the words live in one file, `js/i18n.js`.
-
-**Admin dashboard**
-- Revenue, expenses, profit or loss, margin. Filter by Today / 7 days / 14 days / All, and by Combined / Swami / Cloud Kitchen.
-- Outlet vs cloud kitchen table (revenue, expenses, profit, cost % of sales, days worked, late entries).
-- **Where money may be leaking:** days with money spent but no sales entered, sales with nobody punched in, unusually high spend days, spend with no bill photo, loss days, late entries. These are prompts to ask a question, not proof of anything.
-- Sales vs spend chart by day, best sellers, busiest part of the day, and an item-by-time-of-day grid ("what sells when").
-- **Menu tab:** edit name, price, picture, show/hide, "also sold at Swami". Edits show on the Cloud Kitchen screen straight away (and the other way round).
-- **Records tab:** the only place an entry can be removed (workers can only add).
-- **Attendance tab:** days worked per person and the punch-in log.
-
-**How the numbers are worked out:** Revenue = quantity × the price at the time of the sale (later price changes do not rewrite history). Expenses = raw-material purchases entered by workers. Profit = revenue − expenses. Rent, wages, gas and other costs are not included yet.
-
-**Commission.** Each person gets a rupee amount per item sold (the demo has ₹4 for one person and ₹2 for another at each place). Commission to pay = items sold × that person's rate, worked out by itself from the sales they entered, shown on the dashboard and in the Commission tab. The owner adds, changes and removes people and rates there. The rate is saved on each sale when it is saved, so a later rate change never rewrites pay that was already worked out.
-
-**PDF reports.** The dashboard has a Weekly (last 7 days) and a Monthly (last 30 days) button. One tap makes a PDF on the device: totals, each place, day-by-day chart, best sellers, busy times, commission and the money-leak checks. English or Hindi, whichever is on.
-
-**Invoices.** The cloud kitchen screen (and the owner's Invoice tab) makes a PDF invoice: pick items from the menu, add an extra charge or discount, type the customer's name, tap Create. On a phone, "Send on WhatsApp" opens the share sheet with the PDF attached; on a computer it downloads, with a button to open the customer's WhatsApp chat. The business name (Kitchen Crayons, by Roshni Dani) and details are set by the owner in the Invoice tab. Customer name and phone are not saved; only the invoice counter is.
-
-## Look and layout
-
-A formal operations dashboard with a frosted-glass finish: a cool grey-blue backdrop, white glass panels, one deep-blue accent, green for money in, amber for money out, red for alerts. Font: Plus Jakarta Sans, self-hosted in `assets/fonts/`. Real blur is used only on the few fixed bars, sheets and buttons, never on panels that scroll, so it stays smooth on cheap phones.
-
-It is two layouts, not one shrunk down. On a **phone** (under 900px) everything is one column with big buttons: the owner gets a glass bottom tab bar, staff get a bottom bar that jumps between their steps, and the how-it-works cards swipe sideways. On a **laptop** the owner gets a left sidebar and a two-column dashboard with four numbers across the top, and staff get a two-column screen.
-
-**Explain mode (for pitching).** The "Explain" button (top right, on every screen) shows numbered pins on the parts of the screen, each with a plain-English note: what it is, why it is there, what the owner gets. A bottom sheet on a phone, a drawer on a laptop. English and Hindi.
-
-**Menu.** Items show as they are, with a big **Edit menu** button. In edit mode everything can be changed, added or removed; **Done** saves. **Export PDF: Menu by Kitchen Crayons** always builds the file from the latest saved menu (and can be sent on WhatsApp from a phone). A **Demo menu** switch removes the sample dishes for a blank menu, and brings them back. Names the owner adds are shown in Hindi script automatically (a food-word list, then by sound); each item also has an optional "Name in Hindi" box to correct it.
-
-**Commission.** Each person has a rate for "other items" plus an optional rate for any product, so one person can earn ₹6 on Pav Bhaji and ₹2 on Vada Pav. The rate is saved on every sale.
-
-Motion is quiet: a short fade-up when a screen opens, owner tabs slide a little on a phone, money numbers count up. Switched off when the device asks for reduced motion.
-
-## Security
-
-Several layers, listed in [SECURITY.md](SECURITY.md): a Content Security Policy, a pinned and hash-checked bill reader, a frame block, a check of all saved data on every load, input limits, escaping of everything shown, and an **owner PIN lock on the dashboard (demo PIN: 1234)**. It is a static demo, so the PIN is a deterrent on a shared phone, not real security; a real build needs server sign-in.
-
-## Run it
-
-No install, no build, no paid service. It is plain HTML, CSS and JavaScript.
+Static files only, no build:
 
 ```
 python -m http.server 5173
 ```
 
-then open <http://localhost:5173>. (Any static file server works. Tested with the Python one above.)
+open <http://localhost:5173> (demo) and <http://localhost:5173/owner.html> (owner app).
 
-On a phone: open the same address over your Wi-Fi (`http://<your-computer-ip>:5173`). Note each device has its own data, see below.
+To test the shared mode with no database (data kept in memory):
 
-## What is mocked or simplified
+```
+node tools/dev-server.mjs
+```
 
-| Thing | In this demo | A real build would |
+open <http://127.0.0.1:5180/?sync> and <http://127.0.0.1:5180/owner.html?sync>.
+
+## Put it online with a shared database (Vercel + Upstash, free)
+
+1. Import this GitHub repo in Vercel (Add New, Project). No build settings needed.
+2. In the project, Storage, add **Upstash Redis** from the Marketplace and connect it to the project. Vercel adds the address and key as environment variables by itself.
+3. Redeploy. Open the `*.vercel.app` address; the first sign-in loads the menu into the database.
+4. Sign in to the owner app with PIN 1234 and open **Change PINs** at the bottom of the dashboard first.
+
+`api/sync.js` is the only server code. It checks PINs, signs passes and enforces who may read or write what (see [SECURITY.md](SECURITY.md)).
+
+## Rebuild the menu
+
+`tools/build_menu.py` holds the categories and items and writes `js/realmenu.js` (used by the app) and `api/_menu.json` (used to seed the database).
+
+## Simplified on purpose
+
+| Thing | Now | Later |
 |---|---|---|
-| Data storage | Saved in the browser (localStorage) on each device. Nothing is uploaded and no database file is in the repo. The first visit creates 2 weeks of sample data; Admin → "Reset demo data" recreates it. | Use a hosted database so phones and the admin see the same data. |
-| Sync between screens | Works between tabs of the same browser (that is how the menu edit appears in the kitchen screen). Different phones do **not** see each other's data. | Come for free with a shared database. |
-| Login | Workers type their name. The owner dashboard has a PIN lock (demo PIN 1234), checked in the browser only. | Separate sign-in for each worker and the founder; only the founder edits menu and removes records. |
-| Bill photo reading | **Real, on the phone:** Tesseract.js (OCR) reads the photo inside the browser. The photo is not sent to any AI service. The first use downloads the reader and English language file from a public CDN, so it needs internet once. It works on clear printed bills; blurry, handwritten or crumpled bills will fill fewer boxes. The worker always checks and corrects. **Mock:** "Use a sample bill (demo)" fills a fake bill with no internet. It is labelled on screen and in Records. | See options below. |
-| Food photos | Real photographs from Wikimedia Commons (CC BY-SA / public domain, listed in `credits.html`), matched to menu items by name. They are **stand-ins**, not the client's food. A new item with no photo shows its initials. Any item can get its own uploaded photo (shrunk and kept in the browser). | Use the client's own photos of their own food and cart; keep them in file storage. |
-| Time of day | Workers pick Morning / Afternoon / Evening / Night when saving sales. | Record each sale (point-of-sale) for exact times. |
-| Punch-in | Name + time only. There is no punch-out and no location or photo check. | Add punch-out, hours worked, optional selfie or location. |
-
-### Options for reading bills later
-1. **Keep on-device OCR (current).** Free and private. Can self-host the OCR files so it also works with no internet.
-2. **A paid or hosted vision model.** More accurate on messy bills, but the photo leaves the phone. Only with the client's written OK, and without names or phone numbers if possible.
-3. **A small server of your own** running an OCR model, so photos stay on infrastructure you control.
+| Sync | Phones pull every 6 seconds; changes made offline wait in a small outbox. | Live push. |
+| PIN login | Short PINs per place, server-checked in the shared app. | Phone number plus one-time code per person. |
+| Bill reading | On-device OCR (Tesseract.js). The photo never goes to an AI service. Messy handwriting can be misread, so staff always check the lines. | A hosted vision model, only with the client's written OK. |
+| Photos | Group photos stand in for dish photos. The owner can add a picture to any item. | Real dish photos. |
+| Time of day | Staff pick Morning to Night when saving. | Point-of-sale timestamps. |
 
 ## Files
 
 ```
-index.html        page shell
-css/style.css     all styling (phone-first, big buttons)
-js/utils.js       helpers (dates, rupees, toasts)
-js/i18n.js        English and Hindi words, and the language switch
-js/seed.js        invented sample data
-js/store.js       the one data store (swap for a database later)
-js/menuart.js     picks each menu item's photo
-assets/photos/    food photos (stand-ins, see credits.html)
-credits.html      photo credits and licences
-js/menu.js        menu grid + editor, used by Admin and Cloud Kitchen
-js/ocr.js         bill photo reading (Tesseract.js) + mock bill
-js/worker.js      the worker screen (used for both Swami and Cloud Kitchen)
-js/admin.js       dashboard, menu, records, attendance, commission, invoice
-js/commission.js  per-person rate per item, what to pay, the owner's controls
-js/pdf.js         makes PDF files on the device (no library)
-js/report.js      weekly and monthly report PDF
-js/invoice.js     invoice maker and PDF
-js/motion.js      light fades and the count-up
-js/explain.js     Explain mode: pins and notes for each screen
-assets/fonts/     self-hosted fonts (OFL)
-js/guard.js       security checks: frame block, data check, input limits
-js/lock.js        owner PIN lock for the dashboard
-SECURITY.md       what is protected and what is not
-js/app.js         home screen and routing
+index.html          staff app shell          owner.html   owner app shell
+manifest-*.webmanifest, sw.js, js/pwa.js     install as app, offline start
+api/sync.js         shared data (Vercel function)   api/_menu.json  first menu
+js/realmenu.js      the menu data            tools/build_menu.py  builds it
+js/store.js         the one data store       js/sync.js   sends/pulls changes
+js/seed.js          demo sample data         js/guard.js  security checks
+js/lock.js          PIN screens              js/app.js    routing
+js/worker.js        outlet and kitchen screens
+js/admin.js         owner dashboard          js/commission.js  commission
+js/menu.js          menu groups, editor, PDF js/menuart.js  item pictures
+js/invoice.js       invoice + UPI QR         js/qrcode.js (MIT, QR maker)
+js/ocr.js           bill photo reading       js/pdf.js, js/report.js  PDFs
+js/i18n.js          English and Hindi        js/explain.js  Explain mode
 ```
 
-## Adding another outlet
-Outlets are listed at the top of `js/store.js`; the worker screen and the admin filters take whatever is in that list. (A route for the new outlet needs one line in `js/app.js`.)
+Credits for photos and libraries: [credits.html](credits.html). Security: [SECURITY.md](SECURITY.md).

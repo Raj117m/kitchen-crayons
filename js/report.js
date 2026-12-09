@@ -11,7 +11,7 @@ const Report = (() => {
   function make(days, findLeaks) {
     const t = today(), from = addDays(t, -(days - 1)), d = Store.d;
     const inR = r => r.date >= from && r.date <= t;
-    const S = { from, to: t, sales: d.sales.filter(inR), buys: d.purchases.filter(inR), att: d.attendance.filter(inR) };
+    const S = { from, to: t, sales: d.sales.filter(inR), buys: d.purchases.filter(inR) };
     const rev = rows => rows.reduce((a, r) => a + r.qty * r.price, 0), exp = rows => rows.reduce((a, r) => a + r.amount, 0);
     const R = rev(S.sales), E = exp(S.buys), P = R - E, comm = Commission.total(S.sales);
     const units = S.sales.reduce((a, r) => a + r.qty, 0);
@@ -23,7 +23,7 @@ const Report = (() => {
     doc.rect(0, 0, doc.W, 10, C.saffron);
     doc.text(days === 7 ? tx('Weekly report') : tx('Monthly report'), M, doc.y + 30, { size: 28, weight: 800 });
     doc.text(`${fmtDay(from)}  –  ${fmtDay(t)}  ·  ${days === 7 ? tx('Last 7 days') : tx('Last 30 days')}`, M, doc.y + 54, { size: 13, color: C.muted });
-    doc.text(`${tx('Swami outlet')} + ${tx('Cloud kitchen')}`, M + IN, doc.y + 54, { size: 13, color: C.muted, align: 'right' });
+    doc.text(`${tx('Swamy outlet')} + ${tx('Cloud kitchen')}`, M + IN, doc.y + 54, { size: 13, color: C.muted, align: 'right' });
     doc.y += 74;
 
     /* ----- four numbers ----- */

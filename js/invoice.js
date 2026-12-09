@@ -8,7 +8,7 @@
  */
 const InvoiceUI = (() => {
   const K_BIZ = 'kod.biz', K_NO = 'kod.inv';
-  const DEFAULT_BIZ = { name: 'Kitchen Crayons', by: 'Roshni Dani', phone: '', address: '', upi: '', note: 'Thank you for ordering!' };
+  const DEFAULT_BIZ = { name: 'Kitchen Crayons', by: 'Roshni Dani', phone: '+91 98334 40769', address: 'Rustomjee Urbania, Thane (W)', upi: 'swapnilhuf123@fbl', payee: 'Roshni Dani', note: 'Thank you for ordering!' };
   const biz = () => {
     let o = {}; try { o = JSON.parse(localStorage.getItem(K_BIZ)) || {}; } catch (e) { o = {}; }
     const out = {}; Object.keys(DEFAULT_BIZ).forEach(k => { out[k] = typeof o[k] === 'string' ? Safe.text(o[k], 80) : DEFAULT_BIZ[k]; });
@@ -18,6 +18,35 @@ const InvoiceUI = (() => {
   const prefix = b => (b.name.match(/\b\w/g) || ['I']).join('').toUpperCase().slice(0, 4);
   const noText = (b, n) => `${prefix(b)}-${String(n).padStart(4, '0')}`;
   const waNumber = p => { let d = String(p || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d.length >= 11 && d.length <= 15 ? d : ''; };
+
+  /* The payment link every UPI app understands. The amount is filled in, so the customer only confirms. */
+  const upiLink = (b, inv) => `upi://pay?pa=${encodeURIComponent(b.upi)}&pn=${encodeURIComponent(b.payee || b.by || b.name)}&am=${Number(inv.total).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Invoice ' + inv.no)}`;
+  /* The standard message that opens in WhatsApp with the invoice. */
+  const message = (b, inv) => tx('Hello {c}, thank you for ordering from {name}! Your invoice {no} for {t} is attached. You can pay by scanning the QR code on it with any UPI app. We hope to serve you again soon.', { c: inv.customer, name: b.name, no: inv.no, t: inr(inv.total) });
+
+  /* A decorated "Scan to pay" card: tinted panel, blue header band, the QR on white with corner marks, the UPI ID under it. */
+  function payCard(doc, b, inv, x, y, w) {
+    const C = Pdf.C, c = doc.x, qr = qrcode(0, 'M'); qr.addData(upiLink(b, inv)); qr.make();
+    const n = qr.getModuleCount(), box = w - 56, cell = box / n, h = 66 + box + 76;
+    doc.rect(x, y, w, h, '#F4F7FC', 18, '#C9D5EA');
+    c.save(); c.beginPath(); c.moveTo(x + 18, y); c.arcTo(x + w, y, x + w, y + 60, 18); c.lineTo(x + w, y + 54); c.lineTo(x, y + 54); c.arcTo(x, y, x + w, y, 18); c.closePath(); c.fillStyle = C.saffron; c.fill(); c.restore();
+    doc.text(tx('Scan to pay'), x + w / 2, y + 26, { size: 18, weight: 800, color: '#fff', align: 'center' });
+    doc.text(tx('Any UPI app: GPay, PhonePe, Paytm, BHIM'), x + w / 2, y + 44, { size: 10.5, color: '#DCE6FA', align: 'center', max: w - 20 });
+    const qx = x + 28, qy = y + 72;
+    doc.rect(qx - 12, qy - 12, box + 24, box + 24, '#fff', 12, '#D9E0EC');
+    c.fillStyle = C.ink;
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(qx + k * cell, qy + r * cell, Math.ceil(cell) , Math.ceil(cell));
+    c.strokeStyle = C.saffron; c.lineWidth = 3; c.lineCap = 'round';
+    [[qx - 12, qy - 12, 1, 1], [qx + box + 12, qy - 12, -1, 1], [qx - 12, qy + box + 12, 1, -1], [qx + box + 12, qy + box + 12, -1, -1]].forEach(([cx, cy, dx, dy]) => { c.beginPath(); c.moveTo(cx + dx * 22, cy); c.lineTo(cx, cy); c.lineTo(cx, cy + dy * 22); c.stroke(); });
+    const ty = qy + box + 34;
+    doc.text(inr(inv.total), x + w / 2, ty, { size: 17, weight: 800, align: 'center' });
+    doc.text(b.upi, x + w / 2, ty + 20, { size: 11.5, color: C.muted, align: 'center', max: w - 16 });
+    doc.text(b.payee || b.by || b.name, x + w / 2, ty + 36, { size: 11.5, weight: 700, align: 'center', max: w - 16 });
+    return h;
+  }
+
+  /* Item pictures for the invoice: loaded first so the PDF can be drawn in one go. A picture that fails to load is simply left out. */
+  const pics = lines => Promise.all(lines.map(l => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = l.src; }))).then(a => lines.map((l, i) => ({ ...l, im: a[i] })));
 
   function draw(inv, b) {
     const C = Pdf.C, doc = new Pdf.Doc(), M = doc.M, IN = doc.inner;
@@ -39,7 +68,7 @@ const InvoiceUI = (() => {
     doc.y += 12;
 
     doc.table([{ h: tx('Item'), w: 4 }, { h: tx('Qty'), w: 1, a: 'r' }, { h: tx('Rate'), w: 1.5, a: 'r' }, { h: tx('Amount'), w: 1.7, a: 'r' }],
-      inv.lines.map(l => [l.name, String(l.qty), inr(l.price), inr(l.qty * l.price)]), { rh: 32, size: 13.5 });
+      inv.lines.map(l => [l.name, String(l.qty), inr(l.price), inr(l.qty * l.price)]), { rh: 46, size: 13.5, imgs: inv.lines.map(l => l.im) });
 
     const pair = (l, v, o = {}) => { doc.ensure(30); doc.text(l, M + IN - 150, doc.y + 18, { size: o.size || 13, weight: o.weight, color: o.color || C.ink, align: 'right' }); doc.text(v, M + IN, doc.y + 18, { size: o.size || 13, weight: o.weight || 400, color: o.color || C.ink, align: 'right' }); doc.y += o.h || 26; };
     doc.y += 6;
@@ -52,8 +81,14 @@ const InvoiceUI = (() => {
     doc.text(inr(inv.total), M + IN - 14, doc.y + 31, { size: 22, weight: 800, align: 'right' });
     doc.y += 70;
 
-    if (b.upi) { doc.para(`${tx('Pay by UPI')}: ${b.upi}`, { size: 13, weight: 600 }); doc.y += 6; }
-    if (b.note) doc.para(b.note, { size: 13, color: C.muted });
+    if (b.upi) {
+      const w = 230; doc.ensure(w + 160);
+      const h = payCard(doc, b, inv, M + IN - w, doc.y, w);
+      const y0 = doc.y; doc.text(tx('Pay by UPI'), M, y0 + 22, { size: 14, weight: 700 });
+      doc.text(tx('Open any UPI app, scan the code and confirm the amount.'), M, y0 + 44, { size: 12, color: C.muted, max: IN - w - 30 });
+      if (b.note) doc.text(b.note, M, y0 + 78, { size: 13, color: C.muted, max: IN - w - 30 });
+      doc.y = y0 + h + 10;
+    } else if (b.note) doc.para(b.note, { size: 13, color: C.muted });
     return doc;
   }
 
@@ -66,6 +101,8 @@ const InvoiceUI = (() => {
         <div class="lbl">${tx('Customer WhatsApp number (optional)')}</div>
         <input id="iv-phone" type="text" inputmode="tel" maxlength="16" autocomplete="off" placeholder="${tx('Only used to open the chat. Not saved.')}">
         <div class="lbl">${tx('What did they order?')}</div>
+        <div class="mm-search"><input type="search" id="iv-q" placeholder="${tx('Search an item (e.g. paneer)')}" autocomplete="off"></div>
+        <div id="iv-sel"></div>
         <div id="iv-items"></div>
         <div class="two-in"><div><div class="lbl">${tx('Extra charge (e.g. delivery)')}</div>
           <input id="iv-xl" type="text" maxlength="30" placeholder="${tx('Delivery')}"><input id="iv-xa" type="number" inputmode="decimal" min="0" max="${Safe.LIM.amount}" step="any" placeholder="₹" style="margin-top:8px"></div>
@@ -76,34 +113,42 @@ const InvoiceUI = (() => {
         ${opt.bizEdit ? `<details class="more"><summary>${tx('Business details on the invoice')}</summary><div id="iv-biz"></div></details>` : ''}
       </div>`;
 
+    const open = { set: new Set(), q: '' };
     const menu = () => Store.d.menu.filter(m => m.active);
-    function items() {
-      $('#iv-items', root).innerHTML = menu().map(m => `<div class="item-row" data-id="${m.id}"><img src="${MenuArt.src(m)}" alt="">
+    const row = m => `<div class="item-row" data-id="${m.id}"><img src="${MenuArt.src(m)}" alt="" loading="lazy" decoding="async">
         <div class="ir-name">${esc(txn(m.name))}<small>${tx('{p} each', { p: inr(m.price) })}</small></div>
         <div class="stepper"><button data-d="-1" aria-label="${tx('One less {name}', { name: esc(txn(m.name)) })}">−</button>
-        <input type="number" inputmode="numeric" min="0" max="${Safe.LIM.qty}" value="${st.qty[m.id] || 0}" aria-label="${tx('{name} sold', { name: esc(txn(m.name)) })}"><button data-d="1" aria-label="${tx('One more {name}', { name: esc(txn(m.name)) })}">+</button></div></div>`).join('')
-        || `<p class="muted">${tx('No items on the menu yet.')}</p>`;
+        <input type="number" inputmode="numeric" min="0" max="${Safe.LIM.qty}" value="${st.qty[m.id] || 0}" aria-label="${tx('{name} sold', { name: esc(txn(m.name)) })}"><button data-d="1" aria-label="${tx('One more {name}', { name: esc(txn(m.name)) })}">+</button></div></div>`;
+    function items() {
+      const all = Store.itemsFor('kitchen');
+      if (!all.length) $('#iv-items', root).innerHTML = `<p class="muted">${tx('No items on the menu yet.')}</p>`;
+      else MenuUI.cats($('#iv-items', root), MenuUI.groupItems(all, open.q), g => g.items.map(row).join(''), open);
       sums();
     }
+    let qt = 0;
+    $('#iv-q', root).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { open.q = e.target.value.trim(); items(); }, 160); };
+    $('#iv-sel', root).onclick = e => { const b = e.target.closest('[data-un]'); if (!b) return; delete st.qty[b.dataset.un]; const inp = $(`.item-row[data-id="${b.dataset.un}"] input`, root); if (inp) inp.value = 0; sums(); };
     function figures() {
-      const lines = menu().filter(m => (st.qty[m.id] || 0) > 0).map(m => ({ name: txn(m.name), qty: st.qty[m.id], price: m.price }));
+      const lines = menu().filter(m => (st.qty[m.id] || 0) > 0).map(m => ({ name: txn(m.name), qty: st.qty[m.id], price: m.price, src: MenuArt.src(m) }));
       const sub = lines.reduce((a, l) => a + l.qty * l.price, 0);
       const xa = Safe.amount($('#iv-xa', root).value || 0, Safe.LIM.amount), da = Safe.amount($('#iv-disc', root).value || 0, Safe.LIM.amount);
       const extra = typeof xa === 'number' ? xa : 0, discount = Math.min(typeof da === 'number' ? da : 0, sub + extra);
       return { lines, sub, extra: { label: Safe.text($('#iv-xl', root).value, 30), amount: extra }, discount, total: sub + extra - discount };
     }
-    function sums() { const f = figures(); $('#iv-total', root).innerHTML = f.lines.length ? `<span>${txp(f.lines.reduce((a, l) => a + l.qty, 0), '{n} item', '{n} items')}</span><b>${inr(f.total)}</b>` : `<span class="muted">${tx('Nothing entered yet')}</span>`; }
+    function sums() { const f = figures();
+      $('#iv-sel', root).innerHTML = f.lines.length ? `<div class="sel-box"><b>${tx('Added')}</b>${menu().filter(m => (st.qty[m.id] || 0) > 0).map(m => `<button class="chip on" data-un="${m.id}" aria-label="${tx('Remove {name}', { name: esc(txn(m.name)) })}">${esc(txn(m.name))} ×${st.qty[m.id]} ✕</button>`).join('')}</div>` : '';
+      $('#iv-total', root).innerHTML = f.lines.length ? `<span>${txp(f.lines.reduce((a, l) => a + l.qty, 0), '{n} item', '{n} items')}</span><b>${inr(f.total)}</b>` : `<span class="muted">${tx('Nothing entered yet')}</span>`; }
     $('#iv-items', root).onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const row = b.closest('.item-row'), id = row.dataset.id; st.qty[id] = Math.min(Safe.LIM.qty, Math.max(0, (st.qty[id] || 0) + Number(b.dataset.d))); $('input', row).value = st.qty[id]; sums(); };
     $('#iv-items', root).oninput = e => { if (e.target.tagName !== 'INPUT') return; st.qty[e.target.closest('.item-row').dataset.id] = Math.min(Safe.LIM.qty, Math.max(0, Math.floor(num(e.target.value)))); sums(); };
     ['#iv-xa', '#iv-xl', '#iv-disc'].forEach(s => $(s, root).addEventListener('input', sums));
 
-    $('#iv-make', root).onclick = () => {
+    $('#iv-make', root).onclick = async () => {
       const customer = Safe.text($('#iv-name', root).value, 40);
       if (!customer) { toast(tx('Please type the customer name'), 'err'); $('#iv-name', root).focus(); return; }
       const f = figures();
       if (!f.lines.length) { toast(tx('Pick at least one item'), 'err'); return; }
       const b = biz(), n = nextNo(), phone = Safe.text($('#iv-phone', root).value, 16).replace(/[^\d+ \-]/g, '');
-      const inv = { no: noText(b, n), date: today(), customer, phone, ...f };
+      const inv = { no: noText(b, n), date: today(), customer, phone, ...f, lines: await pics(f.lines) };
       try {
         const doc = draw(inv, b), blob = doc.blob();
         localStorage.setItem(K_NO, String(n));
@@ -113,7 +158,7 @@ const InvoiceUI = (() => {
     };
 
     function showResult() {
-      const r = st.result, text = tx('Invoice {no} from {name}: total {t}. Thank you!', { no: r.inv.no, name: r.b.name, t: inr(r.inv.total) });
+      const r = st.result, text = message(r.b, r.inv);
       $('#iv-result', root).innerHTML = `<div class="msg good"><span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>${tx('Invoice {no} is ready.', { no: esc(r.inv.no) })}</b> ${tx('Total {t}.', { t: inr(r.inv.total) })}</div></div>
         <img class="inv-prev" src="${r.preview}" alt="${tx('Invoice preview')}">
         ${Pdf.canShareFiles() ? `<button class="btn btn-big btn-green" id="iv-share">${tx('Send on WhatsApp')}</button>` : ''}
@@ -130,7 +175,7 @@ const InvoiceUI = (() => {
     /* business details */
     function bizForm() {
       if (!opt.bizEdit) return;
-      const b = biz(), F = [['name', 'Business name', 40], ['by', 'By (owner name)', 40], ['phone', 'Phone on the invoice', 20], ['address', 'Address line', 70], ['upi', 'UPI ID (optional)', 40], ['note', 'Note at the bottom', 80]];
+      const b = biz(), F = [['name', 'Business name', 40], ['by', 'By (owner name)', 40], ['phone', 'Phone on the invoice', 20], ['address', 'Address line', 70], ['upi', 'UPI ID for the payment code', 40], ['payee', 'Name shown on the payment code', 40], ['note', 'Note at the bottom', 80]];
       $('#iv-biz', root).innerHTML = F.map(([k, l, m]) => `<label class="lbl">${tx(l)}<input type="text" data-b="${k}" maxlength="${m}" value="${esc(b[k])}"></label>`).join('') + `<button class="btn btn-small" id="iv-bsave" style="margin-top:12px">${tx('Save details')}</button>`;
       $('#iv-bsave', root).onclick = () => {
         const o = {}; F.forEach(([k, , m]) => { o[k] = Safe.text($(`[data-b=${k}]`, root).value, m); });

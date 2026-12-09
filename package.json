@@ -1,0 +1,9 @@
+{
+  "name": "kitchen-crayons",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kitchen Crayons staff and owner app: static pages plus one small shared-data function (api/sync.js).",
+  "engines": { "node": ">=20" },
+  "dependencies": { "redis": "^4.7.0" }
+}

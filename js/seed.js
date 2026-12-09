@@ -4,29 +4,25 @@
  * and again if you press "Reset demo data" in Admin. Nothing here is a real client record.
  *
  * Built-in stories the dashboard should catch:
- *  - Swami: 3 days with very high raw-material spend and no bill photo
- *  - Swami: one day with punch-in + purchases but no sales entered
- *  - Cloud kitchen: one day with sales but nobody punched in
+ *  - Swamy: 3 days with very high raw-material spend and no bill photo
+ *  - Swamy: one day with purchases but no sales entered
  *  - A few entries saved 1-2 days late
  */
 const Seed = {
+  /* The real menu (js/realmenu.js): every item is on both screens, with its category photo. */
+  menu() {
+    return REAL_MENU.items.map(([id, name, price, cat, pic]) => ({ id, name, nameHi: '', price, img: null, pic: 'assets/photos/' + pic + '.webp', cat, own: null, active: true, demo: true, outlet: true }));
+  },
+  cats() { return REAL_MENU.cats; },
+  idOf(name) { const r = REAL_MENU.items.find(x => x[1] === name); return r ? r[0] : ''; },
   /* Commission per item sold, in rupees. The owner can change these in the dashboard (Commission tab). */
   staff() {
+    const I = n => Seed.idOf(n);
     /* [outlet, name, rate for other items, {product id: rate for that product}] */
-    return [['swami', 'Ravi', 4, { m1: 6, m3: 2 }], ['swami', 'Sunita', 2, {}], ['kitchen', 'Imran', 4, { m5: 6 }], ['kitchen', 'Pooja', 2, { m4: 5 }]]
+    return [['swami', 'Ravi', 4, { [I('Vada / Samosa Pav')]: 6, [I('Veg. Sandwich')]: 2 }], ['swami', 'Sunita', 2, {}], ['kitchen', 'Imran', 4, { [I('Paneer Roll')]: 6 }], ['kitchen', 'Pooja', 2, { [I('Masala Toast')]: 5 }]]
       .map(([outlet, name, rate, rates]) => ({ id: uid(), outlet, name, rate, rates }));
   },
-  menu() {
-    return [
-      { id: 'm1', name: 'Pav Bhaji', price: 120, img: null, active: true, demo: true, outlet: true },
-      { id: 'm2', name: 'Sandwich', price: 80, img: null, active: true, demo: true, outlet: true },
-      { id: 'm3', name: 'Vada Pav', price: 30, img: null, active: true, demo: true, outlet: true },
-      { id: 'm4', name: 'Masala Dosa', price: 90, img: null, active: true, demo: true, outlet: false },
-      { id: 'm5', name: 'Paneer Roll', price: 110, img: null, active: true, demo: true, outlet: false },
-      { id: 'm6', name: 'Cold Coffee', price: 70, img: null, active: true, demo: true, outlet: false },
-      { id: 'm7', name: 'Masala Chai', price: 20, img: null, active: true, demo: true, outlet: false },
-    ];
-  },
+  /* Sample entries (names and numbers invented) so the demo dashboard has something to show. The shared online app starts blank. */
   make() {
     let s = 20261204;
     const rnd = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -34,16 +30,16 @@ const Seed = {
     const T = today();
     const at = (date, h, m) => { const [y, mo, d] = date.split('-').map(Number); return new Date(y, mo - 1, d, h, m).getTime(); };
 
-    const menu = Seed.menu();
+    const menu = Seed.menu(), I = n => Seed.idOf(n);
 
-    const sales = [], purchases = [], attendance = [], bills = [];
+    const sales = [], purchases = [], bills = [];
     const staff = Seed.staff();
     const rateOf = (o, n, i) => { const p = staff.find(x => x.outlet === o && x.name === n); return !p ? 0 : (p.rates && typeof p.rates[i] === 'number' ? p.rates[i] : p.rate); };
 
     const cfg = {
       swami: {
         workers: ['Ravi', 'Sunita'],
-        base: { m1: 40, m2: 22, m3: 30 },
+        base: { [I('Pav Bhaji')]: 40, [I('Veg. Sandwich')]: 22, [I('Vada / Samosa Pav')]: 30 },
         slots: { morning: .10, afternoon: .22, evening: .45, night: .23 },
         buys: [
           { n: 'Pav (packets)', u: 'pkt', q: [8, 10], p: 52, pr: 1 },
@@ -55,7 +51,7 @@ const Seed = {
       },
       kitchen: {
         workers: ['Imran', 'Pooja'],
-        base: { m1: 28, m2: 18, m3: 15, m4: 25, m5: 20, m6: 22, m7: 30 },
+        base: { [I('Pav Bhaji')]: 28, [I('Veg. Sandwich')]: 18, [I('Vada / Samosa Pav')]: 15, [I('Masala Toast')]: 25, [I('Paneer Roll')]: 20, [I('Just Cold Coffee')]: 22, [I('Masala Ginger Tea')]: 30 },
         slots: { morning: .08, afternoon: .40, evening: .22, night: .30 },
         buys: [
           { n: 'Vegetables', u: 'kg', q: [20, 28], p: 55, pr: 1 },
@@ -70,7 +66,6 @@ const Seed = {
 
     const leakSpendDays = [-9, -6, -3];   // swami inflated spend, no bill
     const noSalesDay = { swami: -4 };      // purchases + punch, no sales
-    const noPunchDay = { kitchen: -7 };    // sales, no punch-in
     const lateSales = { kitchen: { '-5': 2 } }; // day -5 sales saved 2 days later
     const latePurchases = { swami: { '-2': 1 } };
 
@@ -81,16 +76,6 @@ const Seed = {
       for (const oid of ['swami', 'kitchen']) {
         const c = cfg[oid];
         const key = String(-back);
-        // attendance
-        if (noPunchDay[oid] !== -back) {
-          const w = c.workers[(dow === 0 || dow === 6) ? 1 : 0];
-          const hh = oid === 'swami' ? R(9, 10) : R(7, 9);
-          attendance.push({ id: uid(), outlet: oid, date, time: `${pad(hh)}:${pad(R(0, 59))}`, name: w, ts: at(date, hh, R(0, 59)) });
-          if (oid === 'kitchen' || rnd() < .4) {
-            const w2 = c.workers.find(x => x !== w);
-            attendance.push({ id: uid(), outlet: oid, date, time: `${pad(hh)}:${pad(R(10, 59))}`, name: w2, ts: at(date, hh, 30) });
-          }
-        }
         const byName = c.workers[(dow === 0 || dow === 6) ? 1 : 0];
         // sales
         if (noSalesDay[oid] !== -back) {
@@ -121,6 +106,6 @@ const Seed = {
         }
       }
     }
-    return { v: 1, menu, sales, purchases, attendance, bills, staff, seededOn: T };
+    return { v: 1, menu, sales, purchases, bills, staff, seededOn: T };
   },
 };

@@ -1,5 +1,5 @@
 /*
- * Owner PIN lock for the dashboard.
+ * PIN lock for the owner dashboard and for each outlet screen (Swamy, Cloud kitchen).
  *  - The PIN itself is never saved, only a salted, stretched SHA-256 hash of it.
  *  - 5 wrong tries lock the screen for 1 minute, then 2, 4, 8... (survives a reload).
  *  - Opening lasts for this tab only and locks again after 10 minutes with no taps or typing.
@@ -45,76 +45,96 @@ const Lock = (() => {
   }
   function hashPin(pin) { let x = SALT + pin; for (let i = 0; i < ROUNDS; i++) x = sha256(SALT + x); return x; }
 
-  /* ---------- state ---------- */
-  const stored = () => localStorage.getItem(K_HASH) || hashPin(DEMO_PIN);
-  const fails = () => { try { return JSON.parse(localStorage.getItem(K_FAIL)) || { n: 0, until: 0, rounds: 0 }; } catch (e) { return { n: 0, until: 0, rounds: 0 }; } };
-  const setFails = f => localStorage.setItem(K_FAIL, JSON.stringify(f));
-  const isOpen = () => +(sessionStorage.getItem(K_OPEN) || 0) > Date.now();
-  const touch = () => { if (isOpen()) sessionStorage.setItem(K_OPEN, String(Date.now() + IDLE)); };
-  const usingDemoPin = () => !localStorage.getItem(K_HASH);
+  /* ---------- state (one lock per scope: 'owner', 'swami', 'kitchen') ---------- */
+  const SCOPES = ['owner', 'swami', 'kitchen'];
+  const sfx = sc => (sc === 'owner' ? '' : '.' + sc);
+  const stored = sc => localStorage.getItem(K_HASH + sfx(sc)) || hashPin(DEMO_PIN);
+  const fails = sc => { try { return JSON.parse(localStorage.getItem(K_FAIL + sfx(sc))) || { n: 0, until: 0, rounds: 0 }; } catch (e) { return { n: 0, until: 0, rounds: 0 }; } };
+  const setFails = (sc, f) => localStorage.setItem(K_FAIL + sfx(sc), JSON.stringify(f));
+  const openOwn = sc => +(sessionStorage.getItem(K_OPEN + sfx(sc)) || 0) > Date.now();
+  /* In the owner app the owner PIN opens every screen too. */
+  const isOpen = (sc = 'owner') => (!SYNC_ON || (typeof Sync !== 'undefined' && Sync.ready)) && (openOwn(sc) || (sc !== 'owner' && APP_MODE === 'owner' && openOwn('owner')));
+  const touch = () => SCOPES.forEach(sc => { if (openOwn(sc)) sessionStorage.setItem(K_OPEN + sfx(sc), String(Date.now() + IDLE)); });
+  const usingDemoPin = sc => !localStorage.getItem(K_HASH + sfx(sc));
+  const scopeOfHash = () => { const h = location.hash; return /^#\/admin/.test(h) ? 'owner' : /^#\/outlet/.test(h) ? 'swami' : /^#\/kitchen/.test(h) ? 'kitchen' : null; };
 
   ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, touch, { passive: true }));
-  /* Lock the open dashboard once the idle time runs out. */
+  /* Lock the open screen once the idle time runs out. */
   setInterval(() => {
-    if (/^#\/admin/.test(location.hash) && !isOpen() && !document.querySelector('.lock')) route();
+    const sc = scopeOfHash();
+    if (sc && !isOpen(sc) && !document.querySelector('.lock')) route();
   }, 15000);
 
-  function lock() { sessionStorage.removeItem(K_OPEN); route(); }
+  function lock() { SCOPES.forEach(x => sessionStorage.removeItem(K_OPEN + sfx(x))); if (typeof Sync !== 'undefined') Sync.forget(); route(); }
+  const opened = sc => sessionStorage.setItem(K_OPEN + sfx(sc), String(Date.now() + IDLE));
 
-  function render(root, onOpen) {
+  function render(root, onOpen, sc = 'owner') {
+    const who = sc === 'owner' ? tx('Owner only') : tx(Store.outlet(sc).name);
     root.innerHTML = `
     <div class="lock"><div class="lock-card panel">
-      <div class="label">${tx('Owner only')}</div>
-      <h1>${tx('Enter the owner PIN')}</h1>
-      <p>${usingDemoPin() ? tx('Demo PIN is <b>1234</b>. ') : ''}${tx('The dashboard locks itself after 10 minutes with no use.')}</p>
-      <input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="${tx('Owner PIN')}">
-      <button class="btn btn-big" id="pin-go">${tx('Open dashboard')}</button>
+      <div class="label">${who}</div>
+      <h1>${tx(sc === 'owner' ? 'Enter the owner PIN' : 'Enter the PIN for this place')}</h1>
+      <p>${!SYNC_ON && usingDemoPin(sc) ? tx('Demo PIN is <b>1234</b>. ') : ''}${tx(sc === 'owner' ? 'The dashboard locks itself after 10 minutes with no use.' : 'This screen locks itself after 10 minutes with no use.')}</p>
+      <input id="pin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="${tx('PIN')}">
+      <button class="btn btn-big" id="pin-go">${tx(sc === 'owner' ? 'Open dashboard' : 'Open')}</button>
       <div class="lock-err" id="pin-err" role="alert"></div>
-      <p class="small"><a href="#/">${tx('‹ Back home')}</a></p>
+      ${APP_MODE === 'owner' ? '' : `<p class="small"><a href="#/">${tx('‹ Back home')}</a></p>`}
     </div></div>`;
-    const inp = $('#pin', root), err = $('#pin-err', root), card = $('.lock-card', root);
+    const inp = $('#pin', root), err = $('#pin-err', root), card = $('.lock-card', root), btn = $('#pin-go', root);
     let timer = 0, waiting = false;
     const wait = () => {
-      const left = Math.ceil((fails().until - Date.now()) / 1000);
+      const left = Math.ceil((fails(sc).until - Date.now()) / 1000);
       if (left > 0) { err.textContent = tx('Too many wrong tries. Try again in {s} s.', { s: left }); waiting = true; inp.disabled = true; clearTimeout(timer); timer = setTimeout(wait, 1000); return true; }
       inp.disabled = false; if (waiting) { err.textContent = ''; waiting = false; }
       return false;
     };
-    function go() {
+    const good = () => { setFails(sc, { n: 0, until: 0, rounds: 0 }); opened(sc); onOpen(); };
+    const bad = () => {
+      const f = fails(sc); f.n++;
+      if (f.n >= MAX_TRIES) { f.rounds++; f.n = 0; f.until = Date.now() + 60000 * Math.pow(2, Math.min(f.rounds - 1, 6)); }
+      setFails(sc, f);
+      inp.value = ''; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      if (!wait()) err.textContent = txp(MAX_TRIES - f.n, 'Wrong PIN. {n} try left before a short lock.', 'Wrong PIN. {n} tries left before a short lock.');
+    };
+    async function go() {
       if (wait()) return;
       const pin = inp.value.trim();
       if (!/^\d{4,8}$/.test(pin)) { err.textContent = tx('The PIN is 4 to 8 digits.'); return; }
-      if (hashPin(pin) === stored()) {
-        setFails({ n: 0, until: 0, rounds: 0 });
-        sessionStorage.setItem(K_OPEN, String(Date.now() + IDLE));
-        onOpen(); return;
+      if (SYNC_ON) {
+        /* shared mode: the server checks the PIN and gives back a pass for this role */
+        btn.disabled = true; err.textContent = tx('Checking…');
+        const r = await Sync.login(sc, pin);
+        btn.disabled = false; err.textContent = '';
+        if (r.ok) { good(); return; }
+        if (r.error === 'wait') { err.textContent = tx('Too many wrong tries. Try again in {s} s.', { s: r.wait || 60 }); return; }
+        if (r.error === 'pin') { bad(); return; }
+        err.textContent = tx('Could not reach the server. Check the internet and try again.'); return;
       }
-      const f = fails(); f.n++;
-      if (f.n >= MAX_TRIES) { f.rounds++; f.n = 0; f.until = Date.now() + 60000 * Math.pow(2, Math.min(f.rounds - 1, 6)); }
-      setFails(f);
-      inp.value = ''; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
-      if (!wait()) err.textContent = txp(MAX_TRIES - f.n, 'Wrong PIN. {n} try left before a short lock.', 'Wrong PIN. {n} tries left before a short lock.');
+      if (hashPin(pin) === stored(sc)) { good(); return; }
+      bad();
     }
-    $('#pin-go', root).onclick = go;
+    btn.onclick = go;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
     if (!wait()) setTimeout(() => inp.focus(), 50);
     return () => clearTimeout(timer);
   }
 
-  /* Change the PIN from inside the open dashboard. */
+  /* Change PINs from inside the open dashboard: owner, Swamy and Cloud kitchen. */
   function changeForm(el) {
-    el.innerHTML = `<div class="panel" style="max-width:420px">
-      <h2>${tx('Change owner PIN')}</h2>
-      <label class="lbl" for="pin-new">${tx('New PIN (4 to 8 digits)')}</label><input id="pin-new" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
-      <label class="lbl" for="pin-new2">${tx('Type it again')}</label><input id="pin-new2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
-      <button class="btn btn-wide" id="pin-save">${tx('Save new PIN')}</button></div>`;
+    const rows = [['owner', tx('Owner PIN')], ['swami', tx('PIN for {n}', { n: tx(Store.outlet('swami').short) })], ['kitchen', tx('PIN for {n}', { n: tx(Store.outlet('kitchen').short) })]];
+    el.innerHTML = `<div class="panel" style="max-width:520px">
+      <h2>${tx('Change PINs')}</h2>
+      <p class="muted small">${tx('Each PIN is 4 to 8 digits. Staff of a place only get that place.')}</p>
+      ${rows.map(([sc, l]) => `<div class="pin-row"><label class="lbl" for="pin-${sc}">${l}</label><div class="pin-in"><input id="pin-${sc}" data-sc="${sc}" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="${tx('New PIN')}"><button class="btn btn-small" data-save="${sc}">${tx('Save')}</button></div></div>`).join('')}</div>`;
     el.hidden = false;
-    $('#pin-save', el).onclick = () => {
-      const a = $('#pin-new', el).value.trim(), b = $('#pin-new2', el).value.trim();
-      if (!/^\d{4,8}$/.test(a)) { toast(tx('The PIN must be 4 to 8 digits'), 'err'); return; }
-      if (a !== b) { toast(tx('The two PINs do not match'), 'err'); return; }
-      if (a === DEMO_PIN) { toast(tx('Pick a PIN other than 1234'), 'err'); return; }
-      localStorage.setItem(K_HASH, hashPin(a)); el.hidden = true; el.innerHTML = ''; toast(tx('New PIN saved'));
+    el.onclick = async e => {
+      const b = e.target.closest('[data-save]'); if (!b) return;
+      const sc = b.dataset.save, v = $('#pin-' + sc, el).value.trim();
+      if (!/^\d{4,8}$/.test(v)) { toast(tx('The PIN must be 4 to 8 digits'), 'err'); return; }
+      if (v === DEMO_PIN) { toast(tx('Pick a PIN other than 1234'), 'err'); return; }
+      if (SYNC_ON) { const r = await Sync.setPin(sc, v); if (!r.ok) { toast(tx('Could not save the PIN. Check the internet.'), 'err'); return; } }
+      else localStorage.setItem(K_HASH + sfx(sc), hashPin(v));
+      $('#pin-' + sc, el).value = ''; toast(tx('New PIN saved'));
     };
   }
 

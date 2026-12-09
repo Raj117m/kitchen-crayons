@@ -11,26 +11,23 @@ const Explain = (() => {
   const I = (sel, t, what, why, see) => ({ sel, t, what, why, see });
 
   const WORKER = [
-    I('#c-punch', 'Step 1: Punch in', 'Staff type their name and tap Punch In. The phone saves the day and the time.', 'It is the attendance register, without a register. It also shows who entered each sale.', 'Records, then Attendance, and "Days worked" on the dashboard.'),
-    I('#c-sales', 'Step 2: What was sold', 'Tap + for each item sold, then pick the day and the part of the day.', 'Revenue, best sellers and the busy hours all come from here. Forgot a day? Pick that earlier day and enter it; the owner sees it marked as late.', 'Dashboard: Revenue, Best sellers, When things sell.'),
-    I('#c-buy', 'Step 3: Raw materials bought', 'Type what was bought and the rupees paid, or photograph the bill and let it fill the lines.', 'Raw materials are the main cost. A bill photo is proof of what was paid.', 'Dashboard: Expenses and Profit. Days with spending but no bill get flagged.'),
+    I('#c-sales', 'Step 1: What was sold', 'Type your name, search an item or open a group, then tap + for each item sold. Pick the day and the part of the day.', 'Revenue, best sellers, busy hours and each person\'s commission all come from here. Forgot a day? Pick that earlier day; the owner sees it marked as late.', 'Dashboard: Revenue, Best sellers, When things sell.'),
+    I('#c-buy', 'Step 2: Raw materials bought', 'Take a photo of the bill. The phone reads it and fills the lines. Check them, fix anything wrong, then save.', 'Raw materials are the main cost. A bill photo is proof of what was paid.', 'Dashboard: Spent and Profit. Days with spending but no bill get flagged.'),
     I('.bill-box', 'Reading a bill photo', 'The phone reads the bill by itself. The photo is not sent to any AI service.', 'It saves typing and keeps your numbers private. Staff still check the lines it filled in.', 'The bill shows next to the entry in Records.'),
-    I('#c-menu', 'Menu', 'One list of dishes with name, price and picture.', 'Change a price once and it changes everywhere. Past sales keep the price they were sold at.', 'The owner can edit the same list in the Menu tab.'),
-    I('#c-inv', 'Invoice', 'Pick items, type the customer name and tap Create. A PDF invoice is made on the phone.', 'A neat invoice to send on WhatsApp in seconds. The customer name and number are not saved.', 'The owner sets the business name and details in the Invoice tab.'),
-    I('#c-recent', 'Last 7 days', 'A small table of the last week: punch-ins, sales and purchases.', 'Gaps show in red ("not entered"), so they get filled in the same day.', 'The owner\'s checks use the same gaps.'),
+    I('#c-menu', 'Menu', 'One list of dishes with name, price and picture, in groups.', 'Change a price once and it changes everywhere. Past sales keep the price they were sold at.', 'The owner can edit the same list in the Menu tab.'),
+    I('#c-inv', 'Invoice', 'Pick items, type the customer name and tap Create. A PDF invoice with a Scan to pay code is made on the phone.', 'A neat invoice to send on WhatsApp in seconds, with the payment code on it. The customer name and number are not saved.', 'The owner sets the business name and details in the Invoice tab.'),
   ];
 
   const PAGES = {
     home: [
-      I('.h-card[href="#/outlet"]', 'Swami outlet screen', 'The cart staff\'s phone screen. Three big steps: punch in, enter sales, enter what was bought.', 'Staff finish in a minute at the cart. No notebooks and no phone calls to the owner.', 'Everything entered shows on the owner dashboard.'),
-      I('.h-card[href="#/kitchen"]', 'Cloud kitchen screen', 'The same steps as the cart, plus the menu list and invoices for customers.', 'Both places are entered the same way, so the owner can compare them fairly.', 'The dashboard shows each place and both together.'),
-      I('.h-card[href="#/admin"]', 'Owner dashboard', 'A PIN-locked screen that only the owner opens.', 'The owner sees sales, costs and profit without asking anyone.', 'Revenue, expenses, profit, commission, reports.'),
+      I('.h-card[href="#/outlet"]', 'Swamy outlet screen', 'The cart staff\'s phone screen, locked with the outlet PIN. Two big steps: enter sales, enter what was bought.', 'Staff finish in a minute at the cart. No notebooks and no phone calls to the owner.', 'Everything entered shows on the owner app.'),
+      I('.h-card[href="#/kitchen"]', 'Cloud kitchen screen', 'The same steps as the cart, plus the menu list and invoices for customers.', 'Both places are entered the same way, so the owner can compare them fairly.', 'The owner app shows each place and both together.'),
       I('#how', 'The whole system in 3 steps', 'Staff enter, it lands in one shared list, the owner sees the result.', 'Because everything goes into one list, the numbers never disagree.', 'Tap Explain on any screen for the details of that screen.'),
     ],
     outlet: WORKER,
     kitchen: WORKER,
     dashboard: [
-      I('.kpis', 'The four numbers', 'Revenue is what was sold. Expenses is raw materials bought. Profit is revenue minus expenses. Commission is what staff are owed.', 'The owner\'s morning view, in one glance.', 'Use the buttons above to change the days or the place (outlet, kitchen or both).'),
+      I('.quick', 'The quick view', 'Revenue is what was sold. Spent is raw materials bought. Profit is revenue minus spent. Below them, each place and a count of things to check.', 'The owner\'s view on the go: the important numbers, big, with no scrolling.', 'Use the buttons above to change the days or the place. Turn on Detailed view for charts and reports.'),
       I('#p-reports', 'PDF reports', 'One tap makes a weekly or monthly report as a PDF on this device.', 'Share it or keep it for records, with no spreadsheet work.', 'Totals, each place, best sellers, commission and the checks.'),
       I('#p-outlets', 'Outlet vs cloud kitchen', 'Both places side by side.', 'Shows which place earns more, and which one spends more of every rupee it sells.', 'Cost % of sales is raw materials divided by revenue.'),
       I('#p-leaks', 'Where money may be leaking', 'Automatic checks: spending with no sales, no bill photo, unusually high spend, days at a loss and late entries.', 'It points the owner to the days worth asking about, without reading every row.', 'These are checks, not proof.'),
@@ -43,16 +40,16 @@ const Explain = (() => {
       I('#p-rates', 'Commission rates', 'The owner adds, changes or removes people, and sets a rate for each product they sell.', 'Rates differ by person and by product, such as ₹6 for Pav Bhaji and ₹2 for Vada Pav. A product left empty uses the other-items rate.','A new rate counts from the next sale. Old sales keep their rate.'),
     ],
     menu: [
-      I('#p-menu', 'Menu', 'The one list of dishes with name, price, picture and where it is sold.', 'It is the single source of truth: change it here and the staff screens update at once.', 'Edit menu opens everything for changes; Done saves it. Export PDF makes "Menu by Kitchen Crayons", ready to send, always from the latest saved menu.'),
+      I('#p-menu', 'Menu', 'The one list of dishes, in groups, with name, price and picture. A search box finds any item.', 'It is the single source of truth: change it here and the staff screens update at once.', 'Edit menu opens everything for changes; Done saves it. + Separate menu gives one place its own list. Export PDF makes "Menu by Kitchen Crayons", ready to send, always from the latest saved menu.'),
     ],
     invoice: [
       I('#p-inv', 'Invoice', 'Pick items, add a delivery charge or discount, type the customer name and tap Create.', 'A PDF invoice with the business name, ready to send on WhatsApp.', 'Business name and details are set in the box at the bottom.'),
     ],
     records: [
-      I('#p-rec', 'Records', 'Every sale, raw material purchase and punch-in, in one place.', 'The owner can remove a wrong entry. Staff can only add.', 'Late entries are tagged, and bills show next to purchases.'),
+      I('#p-rec', 'Records', 'Every sale and raw material purchase: day, item, quantity and total. Type an item in the search box to see just that item.', 'The owner can remove a wrong entry. Staff can only add.', 'Late entries are tagged.'),
     ],
     lock: [
-      I('.lock-card', 'Owner PIN', 'The dashboard asks for a PIN before it opens.', 'Staff on a shared phone cannot see the numbers.', 'The demo PIN is 1234. The owner changes it at the bottom of the dashboard.'),
+      I('.lock-card', 'PIN', 'Each place and the owner dashboard ask for their own PIN before opening.', 'Staff of one place only see their place. Only the owner sees everything.', 'The demo PIN is 1234. The owner changes PINs at the bottom of the dashboard.'),
     ],
   };
 
@@ -63,7 +60,7 @@ const Explain = (() => {
     if (document.querySelector('.lock-card')) return 'lock';
     const p = location.hash.replace(/^#\/?/, '').split('/');
     if (!p[0]) return 'home';
-    if (p[0] === 'admin') { const t = p[1] || 'dashboard'; return t === 'attendance' ? 'records' : (PAGES[t] ? t : 'dashboard'); }
+    if (p[0] === 'admin') { const t = p[1] || 'dashboard'; return PAGES[t] ? t : 'dashboard'; }
     return PAGES[p[0]] ? p[0] : 'home';
   }
 

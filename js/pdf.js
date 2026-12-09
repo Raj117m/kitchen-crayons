@@ -51,14 +51,17 @@ const Pdf = (() => {
     /* cols: [{h, w (share of width), a: 'l'|'r'}]. rows: arrays of strings. sum: bold last row. */
     table(cols, rows, o = {}) {
       const total = cols.reduce((a, c) => a + c.w, 0), widths = cols.map(c => c.w / total * this.inner), rh = o.rh || 26, size = o.size || 12.5;
-      const cell = (i, s, py, st) => { const left = M + widths.slice(0, i).reduce((a, b) => a + b, 0), r = cols[i].a === 'r'; this.text(s, r ? left + widths[i] - 6 : left + 6, py, { ...st, align: r ? 'right' : 'left', max: widths[i] - 12 }); };
-      const head = () => { this.ensure(rh * 2); cols.forEach((c, i) => cell(i, c.h, this.y + 17, { size: 10.5, weight: 700, color: C.muted })); this.y += rh - 2; this.hr(); this.y += 2; };
+      const pad = o.imgs ? rh - 2 : 0, ty = o.imgs ? rh / 2 + 5 : 17;
+      const cell = (i, s, py, st) => { const left = M + widths.slice(0, i).reduce((a, b) => a + b, 0), r = cols[i].a === 'r', ip = i === 0 && st.row ? pad : 0; this.text(s, r ? left + widths[i] - 6 : left + 6 + ip, py, { ...st, align: r ? 'right' : 'left', max: widths[i] - 12 - ip }); };
+      const head = () => { this.ensure(rh * 2); cols.forEach((c, i) => cell(i, c.h, this.y + 17, { size: 10.5, weight: 700, color: C.muted, row: 1 })); this.y += rh - 2; this.hr(); this.y += 2; };
       head();
       rows.forEach((row, n) => {
         if (this.y + rh > H - M - 14) { this.add(); head(); }
         const sum = o.sum && n === rows.length - 1;
         if (sum) this.rect(M, this.y, this.inner, rh, C.tint);
-        row.forEach((s, i) => cell(i, s, this.y + 17, { size, weight: sum || i === 0 && o.boldFirst ? 700 : 400 }));
+        row.forEach((s, i) => cell(i, s, this.y + ty, { size, row: 1, weight: sum || i === 0 && o.boldFirst ? 700 : 400 }));
+        const im = o.imgs && o.imgs[n];
+        if (im) { const z = rh - 10, x0 = M + 6, y0 = this.y + 5, c = this.x; c.save(); c.beginPath(); c.moveTo(x0 + 6, y0); c.arcTo(x0 + z, y0, x0 + z, y0 + z, 6); c.arcTo(x0 + z, y0 + z, x0, y0 + z, 6); c.arcTo(x0, y0 + z, x0, y0, 6); c.arcTo(x0, y0, x0 + z, y0, 6); c.closePath(); c.clip(); try { const k = Math.max(z / im.naturalWidth, z / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, x0 + (z - w) / 2, y0 + (z - h) / 2, w, h); } catch (e) {} c.restore(); }
         this.y += rh; if (!sum) this.hr(this.y - 1, '#F1E8DC');
       });
       this.y += 6;

@@ -1,7 +1,8 @@
 /*
- * Founder admin. Tabs: Dashboard, Menu, Records, Attendance, Commission, Invoice.
- * Dashboard numbers are computed straight from the Store (sales, purchases, attendance
- * from BOTH modules), filtered by date range and outlet.
+ * Owner admin. Tabs: Dashboard, Commission, Menu, Invoice, Records.
+ * Dashboard numbers are computed straight from the Store (sales and purchases from BOTH places),
+ * filtered by date range and outlet. The Dashboard opens as a quick view (big numbers only);
+ * a "Detailed view" switch opens the charts and checks.
  *   Revenue  = sum of (qty x price at the time of sale)
  *   Expenses = sum of raw-material purchases (the only cost the workers enter)
  *   Profit   = Revenue - Expenses
@@ -10,9 +11,9 @@ function renderAdmin(root, tab) {
   if (!Lock.isOpen()) return Lock.render(root, () => route());   // owner PIN first (js/lock.js)
   const cleanups = [];
   const f = { range: localStorage.getItem('kod.range') || '7', outlet: localStorage.getItem('kod.outlet') || 'all' };
-  tab = ['dashboard', 'menu', 'records', 'attendance', 'commission', 'invoice'].includes(tab) ? tab : 'dashboard';
+  tab = ['dashboard', 'menu', 'records', 'commission', 'invoice'].includes(tab) ? tab : 'dashboard';
 
-  const navTab = tab === 'attendance' ? 'records' : tab;   // attendance lives inside Records
+  const navTab = tab;
   const TABS = [['dashboard', 'Dashboard', 'grid'], ['commission', 'Commission', 'pay'], ['menu', 'Menu', 'menu'], ['invoice', 'Invoice', 'doc'], ['records', 'Records', 'list']];
   const link = ([id, l, ic]) => `<a href="#/admin/${id}" class="${id === navTab ? 'on' : ''}" ${id === navTab ? 'aria-current="page"' : ''}>${ICON[ic]}<span>${tx(l)}</span></a>`;
   root.innerHTML = `
@@ -21,35 +22,35 @@ function renderAdmin(root, tab) {
     <div class="a-brand"><i>KC</i><span>${tx('Kitchen Crayons')}</span></div>
     <nav class="a-nav" aria-label="${tx('Owner sections')}">${TABS.map(link).join('')}</nav>
     <div class="grow"></div>
-    <a class="back" href="#/">${tx('‹ Home')}</a>
+    <a class="side-link" href="#/outlet">${tx('Open Swamy screen')}</a><a class="side-link" href="#/kitchen">${tx('Open Cloud kitchen screen')}</a>
     <button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button>
    </aside>
    <div class="a-wrap">
     <header class="a-top"><div class="a-top-in">
-     <div class="a-row"><a class="back" href="#/">${tx('‹ Home')}</a><h1>${tx(({ dashboard: 'Owner dashboard', commission: 'Commission', menu: 'Menu', invoice: 'Invoice', records: 'Records', attendance: 'Records' })[tab])}</h1><span class="demo-tag">${tx('Demo data')}</span><button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
+     <div class="a-row"><h1>${tx(({ dashboard: 'Owner dashboard', commission: 'Commission', menu: 'Menu', invoice: 'Invoice', records: 'Records' })[tab])}</h1>${SYNC_ON ? '' : `<span class="demo-tag">${tx('Demo data')}</span>`}<button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
     </div></header>
     <div class="a-main" id="a-body"></div>
     <div class="a-main" id="a-pin" hidden></div>
-    <footer class="a-foot"><button class="linklike" id="a-reset">${tx('Reset demo data')}</button><button class="linklike" id="a-pinbtn">${tx('Change owner PIN')}</button>
-     <span>${tx('Data lives only in this browser. Nothing is uploaded.')}</span>${creditsLine()}</footer>
+    <footer class="a-foot">${SYNC_ON ? '' : `<button class="linklike" id="a-reset">${tx('Reset demo data')}</button>`}<button class="linklike" id="a-pinbtn">${tx('Change PINs')}</button>
+     <span>${tx(SYNC_ON ? 'Saved online: the owner app and both outlets see the same data.' : 'Data lives only in this browser. Nothing is uploaded.')}</span>${creditsLine()}</footer>
    </div>
    <nav class="a-bar" aria-label="${tx('Owner sections')}">${TABS.map(link).join('')}</nav>
   </div>`;
   const body = $('#a-body', root);
   $$('[data-lock]', root).forEach(b => { b.onclick = () => Lock.lock(); });
   $('#a-pinbtn', root).onclick = () => { const el = $('#a-pin', root); if (el.hidden) { Lock.changeForm(el); $('#pin-new', el).focus(); } else { el.hidden = true; el.innerHTML = ''; } };
-  $('#a-reset', root).onclick = () => { if (confirm(tx('Replace everything with fresh sample data? Your entries will be lost.'))) { Store.reset('admin'); toast(tx('Demo data reset')); route(); } };
+  if ($('#a-reset', root)) $('#a-reset', root).onclick = () => { if (confirm(tx('Replace everything with fresh sample data? Your entries will be lost.'))) { Store.reset('admin'); toast(tx('Demo data reset')); route(); } };
 
   /* ---------- shared filter + queries ---------- */
   const range = () => {
     const t = today();
-    if (f.range === 'all') { const all = [...Store.d.sales, ...Store.d.purchases, ...Store.d.attendance].map(r => r.date).sort(); return { from: all[0] || t, to: t }; }
+    if (f.range === 'all') { const all = [...Store.d.sales, ...Store.d.purchases].map(r => r.date).sort(); return { from: all[0] || t, to: t }; }
     return { from: addDays(t, -(+f.range - 1)), to: t };
   };
   function slice() {
     const { from, to } = range(), d = Store.d;
     const ok = r => r.date >= from && r.date <= to && (f.outlet === 'all' || r.outlet === f.outlet);
-    return { from, to, sales: d.sales.filter(ok), buys: d.purchases.filter(ok), att: d.attendance.filter(ok) };
+    return { from, to, sales: d.sales.filter(ok), buys: d.purchases.filter(ok) };
   }
   const rev = rows => rows.reduce((a, r) => a + r.qty * r.price, 0);
   const exp = rows => rows.reduce((a, r) => a + r.amount, 0);
@@ -121,37 +122,37 @@ function renderAdmin(root, tab) {
     const perOutlet = Store.OUTLETS.map(o => {
       const sa = d.sales.filter(r => r.outlet === o.id && r.date >= S.from && r.date <= S.to);
       const bu = d.purchases.filter(r => r.outlet === o.id && r.date >= S.from && r.date <= S.to);
-      const at = d.attendance.filter(r => r.outlet === o.id && r.date >= S.from && r.date <= S.to);
       const r = rev(sa), e = exp(bu);
-      return { o, r, e, p: r - e, cost: r ? e / r * 100 : 0, late: [...sa, ...bu, ...at].filter(isLate).length, att: new Set(at.map(a => a.date)).size };
+      return { o, r, e, p: r - e, cost: r ? e / r * 100 : 0, late: [...sa, ...bu].filter(isLate).length };
     });
 
     const leaks = findLeaks(S);
 
+    const detail = localStorage.getItem('kod.detail') === '1';
+    const byOut = perOutlet.map(x => `<div class="q-out"><span>${esc(tx(x.o.short))}</span><b>${inr(x.r)}</b><small>${tx('Profit')} <i class="${x.p >= 0 ? 'pos' : 'neg'}">${inr(x.p)}</i></small></div>`).join('');
+    const top = itemRows[0];
     body.innerHTML = filterBar() + `
-    <section class="kpis">
-      <div class="kpi"><div class="kl">${tx('Revenue')}</div><div class="kv" data-count="${R}" data-fmt="inr">${inr(R)}</div><div class="ks">${tx('{n} items sold', { n: units })}</div></div>
-      <div class="kpi"><div class="kl">${tx('Expenses (raw materials)')}</div><div class="kv" data-count="${E}" data-fmt="inr">${inr(E)}</div><div class="ks">${R ? tx('{p}% of revenue', { p: (E / R * 100).toFixed(0) }) : '–'}</div></div>
-      <div class="kpi ${P >= 0 ? 'profit' : 'loss'}"><div class="kl">${tx(P >= 0 ? 'Profit' : 'Loss')}</div><div class="kv" data-count="${P}" data-fmt="inr">${inr(P)}</div><div class="ks">${R ? tx('{p}% margin', { p: margin.toFixed(1) }) : '–'}</div></div>
-      <div class="kpi"><div class="kl">${tx('Commission to pay')}</div><div class="kv" data-count="${C}" data-fmt="inr">${inr(C)}</div><div class="ks">${tx('Profit after commission: {a}', { a: inr(P - C) })}</div></div>
+    <section class="quick">
+      <div class="q-main"><div class="q-l">${tx('Revenue')}</div><div class="q-v" data-count="${R}" data-fmt="inr">${inr(R)}</div><div class="q-s">${tx('{n} items sold', { n: units })}${top ? ' · ' + tx('Top: {n}', { n: esc(txn(top[0])) }) : ''}</div></div>
+      <div class="q-row">
+        <div class="q-card ${P >= 0 ? 'profit' : 'loss'}"><div class="q-l">${tx(P >= 0 ? 'Profit' : 'Loss')}</div><div class="q-v2" data-count="${P}" data-fmt="inr">${inr(P)}</div><div class="q-s">${R ? tx('{p}% margin', { p: margin.toFixed(1) }) : '–'}</div></div>
+        <div class="q-card"><div class="q-l">${tx('Spent on raw materials')}</div><div class="q-v2" data-count="${E}" data-fmt="inr">${inr(E)}</div><div class="q-s">${R ? tx('{p}% of revenue', { p: (E / R * 100).toFixed(0) }) : '–'}</div></div>
+      </div>
+      ${f.outlet === 'all' ? `<div class="q-outs">${byOut}</div>` : ''}
+      <button class="q-check ${leaks.length ? 'warn' : 'ok'}" data-q="detail">${leaks.length ? txp(leaks.length, '{n} thing to check', '{n} things to check') : tx('Nothing unusual')}<span aria-hidden="true">›</span></button>
+      <label class="switch q-sw"><input type="checkbox" data-q="toggle" ${detail ? 'checked' : ''}><span class="sw" aria-hidden="true"></span><span class="swt"><b>${tx('Detailed view')}</b><small>${tx('Charts, best sellers, reports and checks')}</small></span></label>
     </section>
-
-    <section class="panel wide here-now"><h2>${tx('At work today')} <span class="muted">${tx('Punch-ins from both outlets, live')}</span></h2>
-      <div class="here-grid">${Store.OUTLETS.map(o => {
-        const now = d.attendance.filter(a => a.outlet === o.id && a.date === today()).sort((a, b) => a.time.localeCompare(b.time));
-        return `<div class="here-box"><div class="here-h"><b>${esc(tx(o.short))}</b><span class="pill ${now.length ? 'good' : 'warn'}">${now.length ? tx('{n} punched in', { n: now.length }) : tx('Nobody yet')}</span></div>
-          <div class="here-list">${now.map(a => `<span class="pill">${esc(a.name)} · ${esc(a.time)}</span>`).join(' ') || `<span class="muted">${tx('No one has punched in today yet.')}</span>`}</div></div>`;
-      }).join('')}</div></section>
-
+    ${detail ? `<section class="kpis"><div class="kpi"><div class="kl">${tx('Commission to pay')}</div><div class="kv" data-count="${C}" data-fmt="inr">${inr(C)}</div><div class="ks">${tx('Profit after commission: {a}', { a: inr(P - C) })}</div></div></section>` : ''}
+    ${detail ? `
     <div class="dgrid">
     <section class="panel wide" id="p-reports"><h2>${tx('Reports')} <span class="muted">${tx('PDF, made on this device')}</span></h2>
       <div class="btn-row"><button class="btn" id="rp-w">${tx('Weekly report (PDF)')}</button><button class="btn btn-ghost" id="rp-m">${tx('Monthly report (PDF)')}</button></div>
       <p class="muted small">${tx('Weekly = the last 7 days. Monthly = the last 30 days. Both places together, with each one shown, plus best sellers, busy times, commission and the checks below.')}</p></section>
 
     ${f.outlet === 'all' ? `<section class="panel wide" id="p-outlets"><h2>${tx('Outlet vs cloud kitchen')}</h2><div class="tbl-wrap"><table class="tbl">
-      <thead><tr><th>${tx('Where')}</th><th class="r">${tx('Revenue')}</th><th class="r">${tx('Expenses')}</th><th class="r">${tx('Profit / loss')}</th><th class="r">${tx('Cost % of sales')}</th><th class="r">${tx('Days worked')}</th><th class="r">${tx('Late entries')}</th></tr></thead>
-      <tbody>${perOutlet.map(x => `<tr><td>${esc(tx(x.o.short))}</td><td class="r">${inr(x.r)}</td><td class="r">${inr(x.e)}</td><td class="r ${x.p >= 0 ? 'pos' : 'neg'}">${inr(x.p)}</td><td class="r">${x.r ? x.cost.toFixed(0) + '%' : '–'}</td><td class="r">${x.att}</td><td class="r">${x.late}</td></tr>`).join('')}
-      <tr class="sum"><td>${tx('Combined')}</td><td class="r">${inr(R)}</td><td class="r">${inr(E)}</td><td class="r ${P >= 0 ? 'pos' : 'neg'}">${inr(P)}</td><td class="r">${R ? (E / R * 100).toFixed(0) + '%' : '–'}</td><td class="r"></td><td class="r">${perOutlet.reduce((a, x) => a + x.late, 0)}</td></tr></tbody></table></div></section>` : ''}
+      <thead><tr><th>${tx('Where')}</th><th class="r">${tx('Revenue')}</th><th class="r">${tx('Expenses')}</th><th class="r">${tx('Profit / loss')}</th><th class="r">${tx('Cost % of sales')}</th><th class="r">${tx('Late entries')}</th></tr></thead>
+      <tbody>${perOutlet.map(x => `<tr><td>${esc(tx(x.o.short))}</td><td class="r">${inr(x.r)}</td><td class="r">${inr(x.e)}</td><td class="r ${x.p >= 0 ? 'pos' : 'neg'}">${inr(x.p)}</td><td class="r">${x.r ? x.cost.toFixed(0) + '%' : '–'}</td><td class="r">${x.late}</td></tr>`).join('')}
+      <tr class="sum"><td>${tx('Combined')}</td><td class="r">${inr(R)}</td><td class="r">${inr(E)}</td><td class="r ${P >= 0 ? 'pos' : 'neg'}">${inr(P)}</td><td class="r">${R ? (E / R * 100).toFixed(0) + '%' : '–'}</td><td class="r">${perOutlet.reduce((a, x) => a + x.late, 0)}</td></tr></tbody></table></div></section>` : ''}
 
     <section class="panel" id="p-leaks"><h2>${tx('Where money may be leaking')} ${leaks.length ? `<span class="badge">${leaks.length}</span>` : ''}</h2>
       ${leaks.length ? '<div class="leaks">' + leaks.map(l => `<details class="leak ${l.sev}"><summary><span class="sev">${tx({ high: 'Check', med: 'Ask', low: 'Note' }[l.sev])}</span><span class="lt">${l.title}</span><span class="la">${l.amount ? inr(l.amount) : ''}</span></summary><div class="ld">${l.detail}</div></details>`).join('') + '</div>' : `<p class="muted">${tx('Nothing unusual in this period.')}</p>`}
@@ -167,10 +168,11 @@ function renderAdmin(root, tab) {
         ${itemRows.length ? `<details class="more"><summary>${tx('Item by time of day')}</summary><div class="heat"><table class="tbl small-t"><thead><tr><th>${tx('Item')}</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(txn(n))}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(253,109,3,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="muted small">${tx('Time comes from the part of the day the worker picked when saving sales.')}</p></details>` : ''}
       </section>
-    </div>`;
+    </div>` : ''}`;
     wireFilters(drawDashboard); Motion.countUp(body);
-    $('#rp-w', body).onclick = () => Report.download(7, findLeaks);
-    $('#rp-m', body).onclick = () => Report.download(30, findLeaks);
+    body.onchange = e => { if (e.target.dataset && e.target.dataset.q === 'toggle') { localStorage.setItem('kod.detail', e.target.checked ? '1' : '0'); Motion.swap(body, drawDashboard); } };
+    body.onclick = e => { const b = e.target.closest('[data-q=detail]'); if (b) { localStorage.setItem('kod.detail', '1'); Motion.swap(body, drawDashboard); } };
+    if ($('#rp-w', body)) { $('#rp-w', body).onclick = () => Report.download(7, findLeaks); $('#rp-m', body).onclick = () => Report.download(30, findLeaks); }
   }
 
   /* Checks for places money can go missing. Each returns something worth asking a person about. */
@@ -178,19 +180,15 @@ function renderAdmin(root, tab) {
     const out = [], t = today();
     const key = (o, d) => o + '|' + d;
     const m = {};
-    const slot = (o, d) => m[key(o, d)] = m[key(o, d)] || { o, d, rev: 0, exp: 0, sales: 0, buys: 0, att: 0 };
+    const slot = (o, d) => m[key(o, d)] = m[key(o, d)] || { o, d, rev: 0, exp: 0, sales: 0, buys: 0 };
     S.sales.forEach(r => { const s = slot(r.outlet, r.date); s.rev += r.qty * r.price; s.sales++; });
     S.buys.forEach(r => { const s = slot(r.outlet, r.date); s.exp += r.amount; s.buys++; });
-    S.att.forEach(r => { slot(r.outlet, r.date).att++; });
     const all = Object.values(m).sort((a, b) => a.d.localeCompare(b.d));
     const O = id => esc(tx(Store.outlet(id).short));
     const list = (arr, fn) => '<ul>' + arr.map(x => `<li>${fn(x)}</li>`).join('') + '</ul>';
 
     const noSales = all.filter(x => x.buys && !x.sales && x.d < t);
     if (noSales.length) out.push({ sev: 'high', title: txp(noSales.length, '{n} day with money spent but no sales entered', '{n} days with money spent but no sales entered'), amount: exp2(noSales), detail: list(noSales, x => tx('{o}, {d}: spent {a}, no sales recorded', { o: O(x.o), d: fmtDay(x.d), a: inr(x.exp) })) });
-
-    const noPunch = all.filter(x => x.sales && !x.att && x.d < t);
-    if (noPunch.length) out.push({ sev: 'med', title: txp(noPunch.length, '{n} day with sales but nobody punched in', '{n} days with sales but nobody punched in'), amount: 0, detail: list(noPunch, x => tx('{o}, {d}: sales {a}, no punch-in', { o: O(x.o), d: fmtDay(x.d), a: inr(x.rev) })) });
 
     const noBillRows = S.buys.filter(r => !r.billId && r.date < t);
     const noBillByDay = {}; noBillRows.forEach(r => { const k = key(r.outlet, r.date); (noBillByDay[k] = noBillByDay[k] || { o: r.outlet, d: r.date, a: 0 }).a += r.amount; });
@@ -210,7 +208,7 @@ function renderAdmin(root, tab) {
     const loss = all.filter(x => x.sales && x.exp > x.rev && x.d < t);
     if (loss.length) out.push({ sev: 'high', title: txp(loss.length, '{n} day that ran at a loss', '{n} days that ran at a loss'), amount: loss.reduce((a, x) => a + (x.exp - x.rev), 0), detail: list(loss, x => tx('{o}, {d}: sales {a}, spent {b}', { o: O(x.o), d: fmtDay(x.d), a: inr(x.rev), b: inr(x.exp) })) });
 
-    const late = [...S.sales, ...S.buys, ...S.att].filter(isLate);
+    const late = [...S.sales, ...S.buys].filter(isLate);
     if (late.length) {
       const g = {}; late.forEach(r => { const k = key(r.outlet, r.date); (g[k] = g[k] || { o: r.outlet, d: r.date, n: 0, by: dayDiff(r.date, tsToDate(r.ts)) }).n++; });
       const gl = Object.values(g).sort((a, b) => b.d.localeCompare(a.d));
@@ -223,56 +221,36 @@ function renderAdmin(root, tab) {
   /* ---------- MENU ---------- */
   function drawMenu() {
     body.innerHTML = `<section class="panel" id="p-menu"><h2>${tx('Menu')} <span class="muted">${tx('one list for the kitchen and the outlet')}</span></h2>
-      <p class="muted">${tx("Change a name, price or picture here and it shows on the cloud kitchen screen straight away. “Also sold at Swami outlet” puts the item on the outlet's sales list. Past sales keep the price they were sold at.")}</p>
-      <p><a class="btn btn-ghost btn-small" href="#/kitchen" target="_blank" rel="noopener">${tx('Open the cloud kitchen screen')}</a></p>
+      <p class="muted">${tx("Change a name, price or picture here and it shows on the cloud kitchen screen straight away. “Also sold at Swamy outlet” puts the item on the outlet's sales list. Past sales keep the price they were sold at.")}</p>
       <div id="menu-ed"></div></section>`;
     cleanups.push(MenuUI.manager($('#menu-ed', body)));
   }
 
-  /* ---------- RECORDS (admin can remove wrong entries) ---------- */
-  let recKind = tab === 'attendance' ? 'att' : 'sales', recLimit = 40;
-  const kindBar = () => `<div class="seg" id="rec-kind">${[['sales', 'Sales'], ['buys', 'Raw materials'], ['att', 'Attendance']].map(([k, l]) => `<button data-k="${k}" class="${recKind === k ? 'on' : ''}">${tx(l)}</button>`).join('')}</div>`;
-  const wireKind = () => { $('#rec-kind', body).onclick = e => { const b = e.target.closest('button'); if (b) { recKind = b.dataset.k; recLimit = 40; drawRecords(); } }; };
+  /* ---------- RECORDS (the owner can remove wrong entries; search an item to see just that item) ---------- */
+  let recKind = 'sales', recLimit = 40, recQ = '';
+  const kindBar = () => `<div class="seg" id="rec-kind">${[['sales', 'Sales'], ['buys', 'Raw materials']].map(([k, l]) => `<button data-k="${k}" class="${recKind === k ? 'on' : ''}">${tx(l)}</button>`).join('')}</div>`;
   function drawRecords() {
-    if (recKind === 'att') return drawAttendance();
-    const S = slice();
-    const rows = (recKind === 'sales' ? S.sales : S.buys).slice().sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+    const S = slice(), needle = recQ.toLowerCase();
+    const all = (recKind === 'sales' ? S.sales : S.buys).slice().sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+    const nm = r => recKind === 'sales' ? r.itemName : r.name;
+    const rows = needle ? all.filter(r => nm(r).toLowerCase().includes(needle) || txn(nm(r)).toLowerCase().includes(needle)) : all;
     const shown = rows.slice(0, recLimit);
+    const money = r => recKind === 'sales' ? r.qty * r.price : r.amount;
+    const qtyOf = r => recKind === 'sales' ? String(r.qty) : `${r.qty} ${txu(r.unit)}`;
+    const sumQ = rows.reduce((a, r) => a + r.qty, 0), sumM = rows.reduce((a, r) => a + money(r), 0);
     body.innerHTML = filterBar() + `<section class="panel" id="p-rec">${kindBar()}
-      <p class="muted small">${txp(rows.length, '{n} entry. Only the founder can remove an entry here; workers can only add.', '{n} entries. Only the founder can remove an entry here; workers can only add.')}</p>
-      <div class="tbl-wrap"><table class="tbl"><thead>${recKind === 'sales'
-        ? `<tr><th>${tx('Day')}</th><th>${tx('Where')}</th><th>${tx('Time')}</th><th>${tx('Item')}</th><th class="r">${tx('Qty')}</th><th class="r">${tx('Amount')}</th><th>${tx('By')}</th><th></th></tr>`
-        : `<tr><th>${tx('Day')}</th><th>${tx('Where')}</th><th>${tx('Item')}</th><th class="r">${tx('Qty')}</th><th class="r">${tx('Paid')}</th><th>${tx('Bill')}</th><th>${tx('By')}</th><th></th></tr>`}</thead><tbody>
-      ${shown.map(r => recKind === 'sales'
-        ? `<tr><td>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''}</td><td>${esc(tx(Store.outlet(r.outlet).short))}</td><td>${slotLabel(r.slot)}</td><td>${esc(txn(r.itemName))}</td><td class="r">${r.qty}</td><td class="r">${inr(r.qty * r.price)}</td><td>${esc(r.by)}</td><td><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></td></tr>`
-        : `<tr><td>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''}</td><td>${esc(tx(Store.outlet(r.outlet).short))}</td><td>${esc(txn(r.name))}</td><td class="r">${r.qty} ${esc(txu(r.unit))}</td><td class="r">${inr(r.amount)}</td><td>${billCell(r.billId)}</td><td>${esc(r.by)}</td><td><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></td></tr>`).join('') || `<tr><td colspan="8" class="muted">${tx('Nothing here for this period.')}</td></tr>`}
+      <div class="mm-search"><input type="search" id="rec-q" placeholder="${tx('Search an item (e.g. paneer tikka)')}" value="${esc(recQ)}" autocomplete="off"></div>
+      ${needle ? `<div class="rec-sum"><b>${rows.length ? esc(recQ) : tx('Nothing found')}</b><span>${rows.length ? (recKind === 'sales' ? tx('{n} sold', { n: sumQ }) + ' · ' : '') + inr(sumM) : ''}</span></div>` : ''}
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Day')}</th><th>${tx('Item')}</th><th class="r">${tx('Qty')}</th><th class="r">${tx('Total')}</th><th></th></tr></thead><tbody>
+      ${shown.map(r => `<tr><td>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''}</td><td>${esc(txn(nm(r)))}</td><td class="r">${qtyOf(r)}</td><td class="r">${inr(money(r))}</td><td><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${tx('Nothing here for this period.')}</td></tr>`}
       </tbody></table></div>
       ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">${tx('Show more ({n} left)', { n: rows.length - shown.length })}</button>` : ''}</section>`;
     wireFilters(drawRecords);
-    wireKind();
+    $('#rec-kind', body).onclick = e => { const b = e.target.closest('button'); if (b) { recKind = b.dataset.k; recLimit = 40; drawRecords(); } };
+    const q = $('#rec-q', body); let qt = 0;
+    q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { recQ = q.value.trim(); recLimit = 40; const at = q.selectionStart; drawRecords(); const n = $('#rec-q', body); n.focus(); n.setSelectionRange(at, at); }, 220); };
     const more = $('#rec-more', body); if (more) more.onclick = () => { recLimit += 80; drawRecords(); };
     body.onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; if (confirm(tx('Remove this entry? This cannot be undone.'))) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
-  }
-  function billCell(id) {
-    if (!id) return `<span class="pill warn">${tx('no bill')}</span>`;
-    const b = Store.d.bills.find(x => x.id === id);
-    if (!b || b.thumb === 'sample') return `<span class="pill good">${tx(b && b.mock ? 'bill (mock)' : 'bill')}</span>`;
-    return `<img class="thumb-s" src="${esc(b.thumb)}" alt="${tx('Bill photo')}">`;
-  }
-
-  /* ---------- ATTENDANCE ---------- */
-  function drawAttendance() {
-    const S = slice();
-    const people = {}; S.att.forEach(a => { const k = a.outlet + '|' + a.name; (people[k] = people[k] || { o: a.outlet, n: a.name, days: new Set(), last: '' }); people[k].days.add(a.date); if (a.date + a.time > people[k].last) people[k].last = a.date + a.time; });
-    const plist = Object.values(people).sort((a, b) => b.days.size - a.days.size);
-    const log = S.att.slice().sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)).slice(0, 80);
-    body.innerHTML = filterBar() + `
-      <section class="panel" id="p-rec">${kindBar()}</section>
-      <section class="panel"><h2>${tx('Who worked how many days')}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Name')}</th><th>${tx('Where')}</th><th class="r">${tx('Days punched in')}</th><th>${tx('Last punch-in')}</th></tr></thead><tbody>
-      ${plist.map(p => `<tr><td>${esc(p.n)}</td><td>${esc(tx(Store.outlet(p.o).short))}</td><td class="r">${p.days.size}</td><td>${fmtDay(p.last.slice(0, 10))} ${p.last.slice(10)}</td></tr>`).join('') || `<tr><td colspan="4" class="muted">${tx('No punch-ins in this period.')}</td></tr>`}</tbody></table></div></section>
-      <section class="panel"><h2>${tx('Punch-in log')}</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Day')}</th><th>${tx('Time')}</th><th>${tx('Name')}</th><th>${tx('Where')}</th><th></th></tr></thead><tbody>
-      ${log.map(a => `<tr><td>${fmtDay(a.date)}</td><td>${esc(a.time)}</td><td>${esc(a.name)}</td><td>${esc(tx(Store.outlet(a.outlet).short))}</td><td>${isLate(a) ? `<span class="pill warn">${tx('added late')}</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">${tx('Nothing here.')}</td></tr>`}</tbody></table></div></section>`;
-    wireFilters(drawAttendance); wireKind();
   }
 
   /* ---------- COMMISSION ---------- */
@@ -293,9 +271,9 @@ function renderAdmin(root, tab) {
     cleanups.push(InvoiceUI.render($('#inv-root', body), { bizEdit: true }));
   }
 
-  const draw = { commission: drawCommission, invoice: drawInvoice, dashboard: drawDashboard, menu: drawMenu, records: drawRecords, attendance: drawRecords }[tab];
+  const draw = { commission: drawCommission, invoice: drawInvoice, dashboard: drawDashboard, menu: drawMenu, records: drawRecords }[tab];
   draw();
   // Keep numbers fresh if another tab/screen changes data (menu editor manages itself).
-  if (tab !== 'menu' && tab !== 'invoice') cleanups.push(Store.on(src => { if (src !== 'admin') draw(); }));
+  if (tab !== 'menu' && tab !== 'invoice') cleanups.push(Store.on(src => { if (src === 'admin') return; if (src === 'sync' && !Store.changed.has('sales') && !Store.changed.has('purchases') && !Store.changed.has('staff')) return; if (document.activeElement && document.activeElement.tagName === 'INPUT') return; draw(); }));
   return () => cleanups.forEach(c => c && c());
 }
