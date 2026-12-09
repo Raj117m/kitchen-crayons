@@ -38,11 +38,10 @@ const Commission = (() => {
   const O = id => esc(tx(Store.outlet(id).short));
   function table(sales) {
     const rows = calc(sales), items = rows.reduce((a, x) => a + x.items, 0), pay = rows.reduce((a, x) => a + x.pay, 0);
-    const body = rows.map(x => `<tr class="cm-who"><td>${esc(x.name)}</td><td>${O(x.outlet)}</td><td class="r">${x.items}</td><td class="r"></td><td class="r"><b>${inr(x.pay)}</b></td></tr>`
-      + x.lines.map(l => `<tr class="cm-line"><td>${esc(txn(l.itemName))}</td><td></td><td class="r">${l.qty}</td><td class="r">${rt(l.rate)}</td><td class="r">${inr(l.pay)}</td></tr>`).join('')).join('');
-    return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Name')} / ${tx('Item')}</th><th>${tx('Where')}</th><th class="r">${tx('Items sold')}</th><th class="r">${tx('Rate')}</th><th class="r">${tx('To pay')}</th></tr></thead><tbody>
-      ${body || `<tr><td colspan="5" class="muted">${tx('No sales in this period.')}</td></tr>`}
-      ${rows.length ? `<tr class="sum"><td>${tx('Total')}</td><td></td><td class="r">${items}</td><td></td><td class="r">${inr(pay)}</td></tr>` : ''}</tbody></table></div>`;
+    if (!rows.length) return `<p class="muted">${tx('No sales in this period.')}</p>`;
+    return `<div class="cm-sum"><div><small>${tx('Items sold')}</small><b>${items}</b></div><div class="cm-sum-pay"><small>${tx('To pay')}</small><b>${inr(pay)}</b></div></div>
+      <div class="cm-cards">${rows.map(x => `<details class="cm-card"><summary><span class="cm-nm"><b>${esc(x.name)}</b><small>${O(x.outlet)} · ${tx('{n} sold', { n: x.items })}</small></span><span class="cm-pay">${inr(x.pay)}</span></summary>
+        <div class="cm-lines">${x.lines.map(l => `<div class="cm-ln"><span class="cm-in">${esc(txn(l.itemName))}</span><span class="cm-q2">${l.qty} × ${rt(l.rate)}</span><b>${inr(l.pay)}</b></div>`).join('')}</div></details>`).join('')}</div>`;
   }
 
   /* The owner's controls: set rates per person and per product, remove a person, add a person. */

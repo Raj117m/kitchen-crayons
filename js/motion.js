@@ -40,6 +40,13 @@ const Motion = (() => {
     enterT = setTimeout(() => app.classList.remove('enter', 'slide-l', 'slide-r'), 800);
   }
 
+  /* an owner tab's body slides in from the side (up a little on a laptop); the header and the bottom bar do not move */
+  function slide(el, dir) {
+    if (reduce || !el || !el.animate) return;
+    const wide = innerWidth >= 900;
+    el.animate([{ transform: wide ? 'translateY(12px)' : `translateX(${dir >= 0 ? 18 : -18}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: wide ? 240 : 300, easing: 'cubic-bezier(.22,.8,.24,1)' });
+  }
+
   function countUp(root) {
     if (reduce) return;
     root.querySelectorAll('[data-count]').forEach(el => {
@@ -58,5 +65,5 @@ const Motion = (() => {
   });
 
   const burst = () => {};   // no celebration effects in a working tool
-  return { transition, swap, entered, countUp, burst, jumpTop };
+  return { transition, swap, entered, slide, countUp, burst, jumpTop };
 })();

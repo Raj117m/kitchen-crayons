@@ -621,6 +621,20 @@ const I18N = (() => {
     'Rate for each product': 'हर प्रोडक्ट का रेट',
     '{n} set': '{n} तय',
     'Empty = the other-items rate': 'खाली = बाकी आइटम वाला रेट',
+    'Period': 'अवधि',
+    'Place': 'जगह',
+    '3 days': '3 दिन',
+    '5 days': '5 दिन',
+    'Compact': 'छोटा करें',
+    'Expand all': 'सब खोलें',
+    'Tag (group)': 'टैग (ग्रुप)',
+    'Cancel': 'रद्द करें',
+    '{n} in the list': 'लिस्ट में {n}',
+    'Add item': 'आइटम जोड़ें',
+    'Groups': 'ग्रुप',
+    'More options': 'और विकल्प',
+    'Photo ready. Tap Save.': 'फोटो तैयार है। सेव दबाएँ।',
+    'Search an item, tap it, change the name, price, tag or photo, then Save. It shows on both outlet screens.': 'आइटम खोजें, उस पर टैप करें, नाम, रेट, टैग या फोटो बदलें, फिर सेव दबाएँ। यह दोनों आउटलेट स्क्रीन पर दिखेगा।',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */

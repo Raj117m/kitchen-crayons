@@ -22,6 +22,8 @@ const Sync = (() => {
     if (!pill) { pill = document.createElement('div'); pill.id = 'sync-pill'; pill.setAttribute('role', 'status'); document.body.appendChild(pill); }
     pill.className = 'sync-' + s; pill.textContent = s === 'ok' ? tx('Saved online') : s === 'wait' ? tx('Sending…') : tx('Offline. Will send when back online.');
     pill.hidden = !token;
+    pill.classList.remove('fade'); clearTimeout(pill._t);
+    if (s === 'ok') pill._t = setTimeout(() => pill.classList.add('fade'), 2200);   // all is well: tuck it away
   }
 
   /* After a real change the owner sees on another phone within a few seconds. */

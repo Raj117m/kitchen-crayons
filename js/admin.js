@@ -10,10 +10,11 @@
 function renderAdmin(root, tab) {
   if (!Lock.isOpen()) return Lock.render(root, () => route());   // owner PIN first (js/lock.js)
   const cleanups = [];
-  const f = { range: localStorage.getItem('kod.range') || '7', outlet: localStorage.getItem('kod.outlet') || 'all' };
+  const f = { range: (v => ['1','y','3','5','7','14'].includes(v) ? v : '7')(localStorage.getItem('kod.range')), outlet: localStorage.getItem('kod.outlet') || 'all' };
   tab = ['dashboard', 'menu', 'records', 'commission', 'invoice'].includes(tab) ? tab : 'dashboard';
 
   const navTab = tab;
+  const TITLES = { dashboard: 'Owner dashboard', commission: 'Commission', menu: 'Menu', invoice: 'Invoice', records: 'Records' };
   const TABS = [['dashboard', 'Dashboard', 'grid'], ['commission', 'Commission', 'pay'], ['menu', 'Menu', 'menu'], ['invoice', 'Invoice', 'doc'], ['records', 'Records', 'list']];
   const link = ([id, l, ic]) => `<a href="#/admin/${id}" class="${id === navTab ? 'on' : ''}" ${id === navTab ? 'aria-current="page"' : ''}>${ICON[ic]}<span>${tx(l)}</span></a>`;
   root.innerHTML = `
@@ -27,7 +28,7 @@ function renderAdmin(root, tab) {
    </aside>
    <div class="a-wrap">
     <header class="a-top"><div class="a-top-in">
-     <div class="a-row"><h1>${tx(({ dashboard: 'Owner dashboard', commission: 'Commission', menu: 'Menu', invoice: 'Invoice', records: 'Records' })[tab])}</h1>${SYNC_ON ? '' : `<span class="demo-tag">${tx('Demo data')}</span>`}<button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
+     <div class="a-row"><h1>${tx(TITLES[tab])}</h1>${SYNC_ON ? '' : `<span class="demo-tag">${tx('Demo data')}</span>`}<button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
     </div></header>
     <div class="a-main" id="a-body"></div>
     <div class="a-main" id="a-pin" hidden></div>
@@ -44,7 +45,7 @@ function renderAdmin(root, tab) {
   /* ---------- shared filter + queries ---------- */
   const range = () => {
     const t = today();
-    if (f.range === 'all') { const all = [...Store.d.sales, ...Store.d.purchases].map(r => r.date).sort(); return { from: all[0] || t, to: t }; }
+    if (f.range === 'y') { const y = addDays(t, -1); return { from: y, to: y }; }
     return { from: addDays(t, -(+f.range - 1)), to: t };
   };
   function slice() {
@@ -54,10 +55,11 @@ function renderAdmin(root, tab) {
   }
   const rev = rows => rows.reduce((a, r) => a + r.qty * r.price, 0);
   const exp = rows => rows.reduce((a, r) => a + r.amount, 0);
+  const RANGES = [['1', 'Today'], ['y', 'Yesterday'], ['3', '3 days'], ['5', '5 days'], ['7', '7 days'], ['14', '14 days']];
   function filterBar(withOutlet = true) {
     return `<div class="filters">
-      <div class="seg" data-g="range">${[['1', 'Today'], ['7', '7 days'], ['14', '14 days'], ['all', 'All']].map(([v, l]) => `<button class="${f.range === v ? 'on' : ''}" data-v="${v}">${tx(l)}</button>`).join('')}</div>
-      ${withOutlet ? `<div class="seg" data-g="outlet"><button class="${f.outlet === 'all' ? 'on' : ''}" data-v="all">${tx('Combined')}</button>${Store.OUTLETS.map(o => `<button class="${f.outlet === o.id ? 'on' : ''}" data-v="${o.id}">${esc(tx(o.short))}</button>`).join('')}</div>` : ''}
+      <div class="seg seg-rng" data-g="range" role="group" aria-label="${tx('Period')}">${RANGES.map(([v, l]) => `<button class="${f.range === v ? 'on' : ''}" data-v="${v}">${tx(l)}</button>`).join('')}</div>
+      ${withOutlet ? `<div class="seg seg-out" data-g="outlet" role="group" aria-label="${tx('Place')}"><button class="${f.outlet === 'all' ? 'on' : ''}" data-v="all">${tx('Combined')}</button>${Store.OUTLETS.map(o => `<button class="${f.outlet === o.id ? 'on' : ''}" data-v="${o.id}">${esc(tx(o.short))}</button>`).join('')}</div>` : ''}
     </div>`;
   }
   function wireFilters(redraw) {
@@ -220,8 +222,8 @@ function renderAdmin(root, tab) {
 
   /* ---------- MENU ---------- */
   function drawMenu() {
-    body.innerHTML = `<section class="panel" id="p-menu"><h2>${tx('Menu')} <span class="muted">${tx('one list for the kitchen and the outlet')}</span></h2>
-      <p class="muted">${tx("Change a name, price or picture here and it shows on the cloud kitchen screen straight away. “Also sold at Swamy outlet” puts the item on the outlet's sales list. Past sales keep the price they were sold at.")}</p>
+    body.innerHTML = `<section class="panel" id="p-menu"><h2>${tx('Menu')}</h2>
+      <p class="muted small">${tx('Search an item, tap it, change the name, price, tag or photo, then Save. It shows on both outlet screens.')}</p>
       <div id="menu-ed"></div></section>`;
     cleanups.push(MenuUI.manager($('#menu-ed', body)));
   }
@@ -241,9 +243,9 @@ function renderAdmin(root, tab) {
     body.innerHTML = filterBar() + `<section class="panel" id="p-rec">${kindBar()}
       <div class="mm-search"><input type="search" id="rec-q" placeholder="${tx('Search an item (e.g. paneer tikka)')}" value="${esc(recQ)}" autocomplete="off"></div>
       ${needle ? `<div class="rec-sum"><b>${rows.length ? esc(recQ) : tx('Nothing found')}</b><span>${rows.length ? (recKind === 'sales' ? tx('{n} sold', { n: sumQ }) + ' · ' : '') + inr(sumM) : ''}</span></div>` : ''}
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${tx('Day')}</th><th>${tx('Item')}</th><th class="r">${tx('Qty')}</th><th class="r">${tx('Total')}</th><th></th></tr></thead><tbody>
-      ${shown.map(r => `<tr><td>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''}</td><td>${esc(txn(nm(r)))}</td><td class="r">${qtyOf(r)}</td><td class="r">${inr(money(r))}</td><td><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></td></tr>`).join('') || `<tr><td colspan="5" class="muted">${tx('Nothing here for this period.')}</td></tr>`}
-      </tbody></table></div>
+      <div class="rec-list">
+      ${shown.map(r => `<div class="rec"><div class="rec-main"><b>${esc(txn(nm(r)))}</b><small>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''} · ${qtyOf(r)}${recKind === 'sales' && f.outlet === 'all' ? ' · ' + esc(tx(Store.outlet(r.outlet).short)) : ''}</small></div><div class="rec-amt">${inr(money(r))}</div><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></div>`).join('') || `<p class="muted rec-none">${tx('Nothing here for this period.')}</p>`}
+      </div>
       ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">${tx('Show more ({n} left)', { n: rows.length - shown.length })}</button>` : ''}</section>`;
     wireFilters(drawRecords);
     $('#rec-kind', body).onclick = e => { const b = e.target.closest('button'); if (b) { recKind = b.dataset.k; recLimit = 40; drawRecords(); } };
@@ -271,9 +273,27 @@ function renderAdmin(root, tab) {
     cleanups.push(InvoiceUI.render($('#inv-root', body), { bizEdit: true }));
   }
 
-  const draw = { commission: drawCommission, invoice: drawInvoice, dashboard: drawDashboard, menu: drawMenu, records: drawRecords }[tab];
-  draw();
-  // Keep numbers fresh if another tab/screen changes data (menu editor manages itself).
-  if (tab !== 'menu' && tab !== 'invoice') cleanups.push(Store.on(src => { if (src === 'admin') return; if (src === 'sync' && !Store.changed.has('sales') && !Store.changed.has('purchases') && !Store.changed.has('staff')) return; if (document.activeElement && document.activeElement.tagName === 'INPUT') return; draw(); }));
-  return () => cleanups.forEach(c => c && c());
+  const drawers = { commission: drawCommission, invoice: drawInvoice, dashboard: drawDashboard, menu: drawMenu, records: drawRecords };
+  function start() {
+    const t = tab; drawers[t]();
+    // Keep numbers fresh if another tab/screen changes data (menu editor manages itself).
+    if (t !== 'menu' && t !== 'invoice') cleanups.push(Store.on(src => { if (src === 'admin') return; if (src === 'sync' && !Store.changed.has('sales') && !Store.changed.has('purchases') && !Store.changed.has('staff')) return; if (document.activeElement && document.activeElement.tagName === 'INPUT') return; drawers[t](); }));
+  }
+  start();
+  /* Moving to another tab: the header and the bottom bar stay put, only the body slides (no rebuild, no jump). */
+  root._admSwitch = (t, dir) => {
+    if (!drawers[t]) return false;
+    if (t === tab) return true;
+    tab = t;
+    cleanups.splice(0).forEach(c => c && c());
+    $$('.a-nav a, .a-bar a', root).forEach(a => { const on = a.getAttribute('href') === '#/admin/' + t; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $('.a-row h1', root).textContent = tx(TITLES[t]);
+    const pin = $('#a-pin', root); pin.hidden = true; pin.innerHTML = '';
+    body.onclick = body.onchange = body.oninput = null; body.innerHTML = '';
+    window.scrollTo(0, 0);
+    start();
+    Motion.slide(body, dir); Motion.countUp(body); Explain.refresh();
+    return true;
+  };
+  return () => { root._admSwitch = null; cleanups.splice(0).forEach(c => c && c()); };
 }

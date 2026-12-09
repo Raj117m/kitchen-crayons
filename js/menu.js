@@ -2,8 +2,8 @@
  * Menu screens. One list in the Store; this file only draws it.
  *  - The menu is grouped in categories (Tortilla Wraps, Main Course, Burgers...). A category opens when tapped,
  *    and a search box finds an item across all of them.
- *  - MenuUI.manager(): the whole Menu section. Items shown normally, a big Edit button that makes everything
- *    editable, Done to save, "Export PDF" (named "Menu by Kitchen Crayons") built from the saved menu on the spot.
+ *  - MenuUI.manager(): the whole Menu section. One flat list with a search box and group chips; tap an item to
+ *    change name, price, tag or photo and Save. "Export PDF" (named "Menu by Kitchen Crayons") is built from the saved menu.
  *  - One menu is shared by both places. "+ Separate menu" gives one place its own list (the owner can edit both).
  * Used by the owner's Menu tab and by the Cloud Kitchen screen: same data, same code.
  */
@@ -24,92 +24,15 @@ const MenuUI = {
   },
   /* Collapsible category list. fill(group) gives the inner html of an opened category; filled only when opened (keeps 350 items light). */
   cats(el, groups, fill, open) {
-    const q = open.q;
-    el.innerHTML = groups.map(g => `<details class="mm-cat" data-cat="${esc(g.id)}"${q || open.set.has(g.id) ? ' open' : ''}><summary><span>${esc(g.label)}</span><small>${g.items.length}</small></summary><div class="mm-cat-in"></div></details>`).join('')
+    const q = open.q, all = !!open.all && !q;
+    const bar = groups.length > 1 && !q ? `<div class="cats-bar"><button type="button" class="chip-btn" data-expand aria-pressed="${all}">${all ? tx('Compact') : tx('Expand all')}</button></div>` : '';
+    el.innerHTML = bar + groups.map(g => `<details class="mm-cat" data-cat="${esc(g.id)}"${q || all || open.set.has(g.id) ? ' open' : ''}><summary><span>${esc(g.label)}</span><small>${g.items.length}</small></summary><div class="mm-cat-in"></div></details>`).join('')
       || `<p class="muted">${tx('Nothing matches your search.')}</p>`;
     const fillOne = d => { const g = groups.find(x => x.id === d.dataset.cat); const box = $('.mm-cat-in', d); if (g && !box.dataset.done) { box.innerHTML = fill(g); box.dataset.done = '1'; } };
     $$('details[open]', el).forEach(fillOne);
     $$('details', el).forEach(d => d.addEventListener('toggle', () => { if (d.open) { open.set.add(d.dataset.cat); fillOne(d); } else open.set.delete(d.dataset.cat); }));
-  },
-
-  grid(el, scope = 'shared', q = '', open = { set: new Set(), q: '' }) {
-    const groups = MenuUI.groups(scope, q); open.q = (q || '').trim();
-    if (!Store.scopeItems(scope).some(m => m.active)) { el.innerHTML = `<p class="muted">${tx('No items on the menu yet.')}</p>`; return; }
-    MenuUI.cats(el, groups.map(g => ({ ...g, items: g.items.filter(m => m.active) })).filter(g => g.items.length), g => `<div class="menu-grid">${g.items.map(MenuUI.tile).join('')}</div>`, open);
-  },
-
-  /* Edit name, price, picture, category, show/hide, "also sold at Swamy", remove. scope = 'shared' or an outlet that has its own menu. */
-  editor(el, scope = 'shared', open = { set: new Set(), q: '' }) {
-    const SRC = 'menu-editor';
-    const catOpts = cur => REAL_MENU.cats.map(c => `<option value="${c.id}"${c.id === cur ? ' selected' : ''}>${esc(tx(c.label))}</option>`).join('') + `<option value=""${!cur || !REAL_MENU.cats.some(c => c.id === cur) ? ' selected' : ''}>${tx('Other items')}</option>`;
-    const card = m => `
-        <div class="me-card${m.active ? '' : ' me-off'}" data-id="${m.id}">
-          <div class="me-img">
-            <img src="${MenuArt.src(m)}" alt="" loading="lazy" decoding="async">
-            <label class="btn btn-small btn-ghost">${tx(m.img ? 'Change photo' : 'Add photo')}<input type="file" accept="image/*" hidden data-act="photo"></label>
-            ${m.img ? `<button class="linklike" data-act="art">${tx('Remove my photo')}</button>` : ''}
-          </div>
-          <div class="me-fields">
-            <label class="lbl">${tx('Item name')}<input type="text" data-f="name" value="${esc(m.name)}" maxlength="60"></label>
-            <label class="lbl">${tx('Name in Hindi (optional)')}<input type="text" data-f="nameHi" maxlength="60" value="${esc(m.nameHi || '')}" placeholder="${esc(I18N.auto(m.name))}"></label>
-            <label class="lbl">${tx('Price (₹)')}<input type="number" inputmode="numeric" min="0" step="1" data-f="price" max="100000" value="${m.price}"></label>
-            <label class="lbl">${tx('Group')}<select data-f="cat">${catOpts(m.cat)}</select></label>
-            <label class="check"><input type="checkbox" data-f="active" ${m.active ? 'checked' : ''}> ${tx('Show on menu')}</label>
-            ${scope === 'shared' ? `<label class="check"><input type="checkbox" data-f="outlet" ${m.outlet ? 'checked' : ''}> ${tx('Also sold at Swamy outlet')}</label>` : ''}
-            <button class="linklike danger" data-act="del">${tx('Remove this item')}</button>
-          </div>
-        </div>`;
-    const draw = () => {
-      const groups = MenuUI.groups(scope, open.q);
-      MenuUI.cats($('.me-list', el), groups, g => `<div class="menu-edit">${g.items.map(card).join('')}<button class="btn btn-ghost btn-wide" data-act="add" data-cat="${esc(g.id)}">${tx('+ Add an item to this group')}</button></div>`, open);
-    };
-    el.innerHTML = `<div class="mm-search"><input type="search" id="mm-q" placeholder="${tx('Search the menu')}" value="${esc(open.q)}" autocomplete="off"></div>
-      <div class="me-list"></div><button class="btn btn-ghost btn-wide" data-act="addnew">${tx('+ Add a menu item')}</button>`;
-    draw();
-    const q = $('#mm-q', el); let qt = 0;
-    q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { open.q = q.value.trim(); draw(); }, 160); };
-
-    const add = cat => {
-      const m = Store.add('menu', { name: tx('New item'), price: 50, img: null, pic: '', cat: cat || '', own: scope === 'shared' ? null : scope, active: true, demo: false, outlet: true }, SRC);
-      open.set.add(cat || ''); open.q = ''; q.value = ''; draw();
-      const inp = $(`.me-card[data-id="${m.id}"] input[data-f=name]`, el); if (inp) { inp.scrollIntoView({ block: 'center' }); inp.focus(); inp.select(); }
-    };
-    el.onchange = async e => {
-      const t = e.target, cardEl = t.closest('.me-card'); if (!cardEl) return;
-      const id = cardEl.dataset.id;
-      if (t.dataset.f === 'name') {
-        const v = Safe.text(t.value, Safe.LIM.name);
-        if (!v) { toast(tx('Item name cannot be empty'), 'err'); t.value = Store.menuItem(id).name; return; }
-        Store.update('menu', id, { name: v }, SRC); toast(tx('Saved'));
-      } else if (t.dataset.f === 'nameHi') {
-        Store.update('menu', id, { nameHi: Safe.text(t.value, Safe.LIM.name) }, SRC); toast(tx('Saved'));
-      } else if (t.dataset.f === 'price') {
-        const v = Safe.amount(t.value, Safe.LIM.price);
-        if (v === null || v === 'big') { toast(tx(v === 'big' ? 'Price is too high' : 'Enter a price of 0 or more'), 'err'); t.value = Store.menuItem(id).price; return; }
-        Store.update('menu', id, { price: v }, SRC); toast(tx('Price saved'));
-      } else if (t.dataset.f === 'cat') {
-        const m = Store.menuItem(id), pic = m.img || !m.pic ? m.pic : m.pic;
-        Store.update('menu', id, { cat: t.value, pic }, SRC); draw(); toast(tx('Saved'));
-      } else if (t.dataset.f === 'active' || t.dataset.f === 'outlet') {
-        Store.update('menu', id, { [t.dataset.f]: t.checked }, SRC); cardEl.classList.toggle('me-off', t.dataset.f === 'active' && !t.checked); toast(tx('Saved'));
-      } else if (t.dataset.act === 'photo' && t.files[0]) {
-        const prob = Safe.photoProblem(t.files[0]); if (prob) { toast(prob, 'err'); t.value = ''; return; }
-        try { const img = await MenuArt.fromFile(t.files[0]); Store.update('menu', id, { img }, SRC); draw(); toast(tx('Photo saved')); }
-        catch (err) { toast(tx('Could not read that photo'), 'err'); }
-      }
-    };
-    el.onclick = e => {
-      const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT') return;
-      if (b.dataset.act === 'add') add(b.dataset.cat);
-      else if (b.dataset.act === 'addnew') add('');
-      else if (b.dataset.act === 'art') { Store.update('menu', b.closest('.me-card').dataset.id, { img: null }, SRC); draw(); }
-      else if (b.dataset.act === 'del') {
-        const m = Store.menuItem(b.closest('.me-card').dataset.id);
-        if (m && confirm(tx('Remove {n} from the menu? Sales already saved keep it.', { n: txn(m.name) }))) { Store.remove('menu', m.id, SRC); draw(); toast(tx('Removed')); }
-      }
-    };
-    /* Redraw when someone else changes the menu (another phone, another tab) - but never while a menu change is not in it. */
-    return Store.on(src => { if (src === SRC) return; if (src === 'sync' && !Store.changed.has('menu')) return; if (!el.contains(document.activeElement)) draw(); });
+    const eb = $('[data-expand]', el);
+    if (eb) eb.onclick = () => { open.all = !all; open.set.clear(); MenuUI.cats(el, groups, fill, open); };
   },
 
   /* The Menu PDF. A few items: a poster with a photo card per item. A full menu: a booklet with a section per category. Always built from the saved menu. */
@@ -219,20 +142,21 @@ const MenuUI = {
     return { blob: doc.blob(), name: 'Menu by Kitchen Crayons.pdf' };
   },
 
-  /* The whole Menu section. View: items as they are + a big Edit button + Export PDF. Edit: everything editable, Done saves. */
+  /* The whole Menu section: one flat list of every item with a search box. Tap an item to change it (name, price, tag, photo), then Save. */
   manager(el, opts = {}) {
-    let off = null, saved = false, busy = false, scope = 'shared';
-    const open = { set: new Set(), q: '' };
+    const SRC = 'menu-editor';
+    let off = null, busy = false, scope = 'shared', pend = null;
+    const st = { q: '', cat: '', limit: 40, openId: null };
     const multi = opts.scopes !== false && APP_MODE === 'owner';
     const stop = () => { if (off) { off(); off = null; } };
     const demoOn = () => Store.d.menu.some(m => m.demo);
+    const catLabel = id => { const c = REAL_MENU.cats.find(k => k.id === id); return c ? tx(c.label) : tx('Other items'); };
+    const catOpts = cur => REAL_MENU.cats.map(c => `<option value="${c.id}"${c.id === cur ? ' selected' : ''}>${esc(tx(c.label))}</option>`).join('') + `<option value=""${!cur || !REAL_MENU.cats.some(c => c.id === cur) ? ' selected' : ''}>${tx('Other items')}</option>`;
     const sw = () => `<label class="switch"><input type="checkbox" data-mm="demo" ${demoOn() ? 'checked' : ''}><span class="sw" aria-hidden="true"></span><span class="swt"><b>${tx('Kitchen Crayons menu')}</b><small>${tx('The ready-made menu with photos. Turn off to start with a blank menu.')}</small></span></label>`;
-    /* Off: the ready-made items go (items she added herself stay). On: they come back. */
     const setDemo = on => {
       if (on) { const have = new Set(Store.d.menu.map(m => m.id)); const add = Seed.menu().filter(m => !have.has(m.id)); if (add.length) Store.addMany('menu', add, 'menu-demo'); toast(tx('Kitchen Crayons menu is on')); }
       else { Store.d.menu.filter(m => m.demo).forEach(m => Store.remove('menu', m.id, 'menu-demo')); toast(tx('Menu is off. Your menu is blank.')); }
     };
-    /* + Separate menu: a place gets its own copy of the shared menu to change freely. */
     const makeSeparate = o => {
       const copies = Store.scopeItems('shared').map(m => ({ ...m, id: uid(), own: o, outlet: true, demo: false }));
       Store.addMany('menu', copies, 'menu-scope'); scope = o; toast(tx('{n} now has its own menu', { n: tx(Store.outlet(o).short) }));
@@ -258,55 +182,116 @@ const MenuUI = {
       } catch (e) { console.error(e); toast(tx('Could not make the menu PDF'), 'err'); }
       busy = false;
     };
-    function drawView() {
-      const shown = Store.scopeItems(scope).filter(m => m.active).length;
-      const hidden = Store.scopeItems(scope).length - shown;
-      el.innerHTML = `<div class="mm-sum"><b>${shown}</b><span>${txp(shown, 'item on the menu', 'items on the menu')}</span></div>
-        <div class="mm-bar">
-          <button class="btn btn-big" data-mm="edit">${ICON.edit}${tx('Edit menu')}</button>
-          <button class="btn btn-big btn-ghost" data-mm="pdf"${Store.d.menu.some(m => m.active && !m.own) ? '' : ' disabled'}>${ICON.pdf}${tx('Export PDF: Menu by Kitchen Crayons')}</button>
-          ${Pdf.canShareFiles() ? `<button class="btn btn-big btn-ghost" data-mm="share"${Store.d.menu.some(m => m.active && !m.own) ? '' : ' disabled'}>${ICON.send}${tx('Send on WhatsApp')}</button>` : ''}
-        </div>
-        ${scopeBar()}${sw()}
-        <div class="mm-search"><input type="search" id="mm-vq" placeholder="${tx('Search the menu')}" value="${esc(open.q)}" autocomplete="off"></div>
-        <div class="mm-view"></div>
-        ${shown ? '' : `<div class="mm-empty"><p class="muted">${tx('Your menu is empty. Add your first item.')}</p><button class="btn btn-big" data-mm="first">${tx('Add your first item')}</button></div>`}
-        ${hidden ? `<p class="muted small">${txp(hidden, '{n} item is hidden from the menu. Tap Edit menu to show it.', '{n} items are hidden from the menu. Tap Edit menu to show them.')}</p>` : ''}`;
-      const view = $('.mm-view', el), q = $('#mm-vq', el); let qt = 0;
-      MenuUI.grid(view, scope, open.q, open);
-      q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { open.q = q.value.trim(); MenuUI.grid(view, scope, open.q, open); }, 160); };
+
+    /* ---- the form that opens under an item (or at the top for a new item) ---- */
+    const form = (m, isNew) => {
+      const img = pend && pend.id === (m.id || 'new') && pend.img !== undefined ? pend.img : m.img;
+      return `<div class="mi-form" data-id="${m.id || 'new'}">
+        <div class="mi-ph"><img class="mi-prev" src="${MenuArt.src({ ...m, img })}" alt="">
+          <label class="btn btn-small btn-ghost">${tx(img ? 'Change photo' : 'Add photo')}<input type="file" accept="image/*" hidden data-mi="photo"></label>
+          ${img ? `<button type="button" class="linklike" data-mi="nophoto">${tx('Remove my photo')}</button>` : ''}</div>
+        <div class="mi-fields">
+          <label class="lbl">${tx('Item name')}<input type="text" data-f="name" value="${esc(m.name)}" maxlength="60" autocomplete="off"></label>
+          <div class="mi-two"><label class="lbl">${tx('Price (₹)')}<input type="number" inputmode="numeric" min="0" step="1" data-f="price" max="100000" value="${m.price}"></label>
+          <label class="lbl">${tx('Tag (group)')}<select data-f="cat">${catOpts(m.cat)}</select></label></div>
+          <label class="lbl">${tx('Name in Hindi (optional)')}<input type="text" data-f="nameHi" maxlength="60" value="${esc(m.nameHi || '')}" placeholder="${esc(I18N.auto(m.name))}"></label>
+          ${scope === 'shared' ? `<label class="check"><input type="checkbox" data-f="outlet" ${m.outlet ? 'checked' : ''}> ${tx('Also sold at Swamy outlet')}</label>` : ''}
+          <div class="mi-act"><button class="btn btn-green" data-mi="save">${tx('Save')}</button><button class="btn btn-ghost" data-mi="cancel">${tx('Cancel')}</button>
+          ${isNew ? '' : `<button class="linklike danger" data-mi="del">${tx('Remove this item')}</button>`}</div>
+        </div></div>`;
+    };
+    const row = m => `<div class="mi${m.active ? '' : ' mi-off'}${st.openId === m.id ? ' open' : ''}" data-id="${m.id}">
+        <button class="mi-head" data-mi="open" aria-expanded="${st.openId === m.id}"><img src="${MenuArt.src(m)}" alt="" loading="lazy" decoding="async"><span class="mi-nm"><b>${esc(txn(m.name))}</b><small>${esc(catLabel(m.cat))}</small></span><span class="mi-pr">${inr(m.price)}</span></button>
+        <label class="mi-sw" title="${tx('Show on menu')}"><input type="checkbox" data-mi="active" ${m.active ? 'checked' : ''} aria-label="${tx('Show on menu')}"><span class="sw" aria-hidden="true"></span></label>
+        ${st.openId === m.id ? form(m, false) : ''}</div>`;
+
+    function list() {
+      const all = Store.scopeItems(scope);
+      let groups = MenuUI.groupItems(all, st.q);
+      if (st.cat !== '') groups = groups.filter(g => g.id === st.cat);
+      const items = groups.flatMap(g => g.items);
+      const shown = items.slice(0, st.limit);
+      if (st.openId && st.openId !== 'new' && !shown.some(m => m.id === st.openId)) { const o = items.find(m => m.id === st.openId); if (o) shown.push(o); }
+      $('.mi-list', el).innerHTML = (st.openId === 'new' ? `<div class="mi open mi-new">${form({ name: '', price: 100, cat: st.cat, nameHi: '', outlet: true, img: null }, true)}</div>` : '')
+        + (shown.map(row).join('') || `<p class="muted mi-none">${tx('Nothing matches your search.')}</p>`)
+        + (items.length > st.limit ? `<button class="btn btn-ghost btn-wide" data-mi="more">${tx('Show more ({n} left)', { n: items.length - st.limit })}</button>` : '');
+      const n = all.filter(m => m.active).length;
+      $('.mm-sum', el).innerHTML = `<b>${n}</b><span>${txp(n, 'item on the menu', 'items on the menu')}</span><small>${tx('{n} in the list', { n: items.length })}</small>`;
     }
-    function view() {
-      stop(); drawView();
-      /* subscribe once per mode (never from inside a redraw: a Set visits entries added while it is being walked) */
-      off = Store.on(src => { if (busy) return; if (src === 'sync' && !Store.changed.has('menu')) return; if (!el.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') drawView(); });
+    function chips() {
+      const g = MenuUI.groupItems(Store.scopeItems(scope), '');
+      $('.mi-chips', el).innerHTML = `<button class="chip${st.cat === '' ? ' on' : ''}" data-mi="cat" data-c="">${tx('All')}</button>` + g.map(x => `<button class="chip${st.cat === x.id ? ' on' : ''}" data-mi="cat" data-c="${esc(x.id)}">${esc(x.label)}<small>${x.items.length}</small></button>`).join('');
     }
-    function edit() {
-      stop(); saved = false;
-      el.innerHTML = `<div class="mm-editbar"><div><b>${tx('Editing menu')}</b><small>${tx('Everything saves as you type.')}</small></div><button class="btn btn-green" data-mm="done">${tx('Done')}</button></div>
-        ${scopeBar()}
-        <div class="mm-edit"></div>
-        <div class="mm-bar"><button class="btn btn-big btn-green" data-mm="done">${tx('Done')}</button></div>`;
-      off = MenuUI.editor($('.mm-edit', el), scope, open);
+    function draw() {
+      const has = Store.d.menu.some(m => m.active && !m.own);
+      el.innerHTML = `<div class="mm-sum"></div>
+        <div class="mm-find"><input type="search" id="mm-q" placeholder="${tx('Search the menu')}" value="${esc(st.q)}" autocomplete="off"><button class="btn btn-add" data-mi="new">+ ${tx('Add item')}</button></div>
+        <div class="mi-chips" role="group" aria-label="${tx('Groups')}"></div>
+        <div class="mi-list"></div>
+        <div class="mm-bar"><button class="btn btn-ghost" data-mm="pdf"${has ? '' : ' disabled'}>${ICON.pdf}${tx('Export PDF: Menu by Kitchen Crayons')}</button>
+          ${Pdf.canShareFiles() ? `<button class="btn btn-ghost" data-mm="share"${has ? '' : ' disabled'}>${ICON.send}${tx('Send on WhatsApp')}</button>` : ''}</div>
+        ${(multi || scope !== 'shared' || opts.demo !== false) ? `<details class="mm-more"><summary>${tx('More options')}</summary>${scopeBar()}${sw()}</details>` : ''}`;
+      chips(); list();
+      const q = $('#mm-q', el); let qt = 0;
+      q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { st.q = q.value.trim(); st.limit = 40; list(); }, 160); };
     }
+    const close = () => { st.openId = null; pend = null; list(); };
+
+    const save = async form => {
+      const id = form.dataset.id, isNew = id === 'new', g = f => $(`[data-f=${f}]`, form);
+      const name = Safe.text(g('name').value, Safe.LIM.name);
+      if (!name) { toast(tx('Item name cannot be empty'), 'err'); g('name').focus(); return; }
+      const price = Safe.amount(g('price').value, Safe.LIM.price);
+      if (price === null || price === 'big') { toast(tx(price === 'big' ? 'Price is too high' : 'Enter a price of 0 or more'), 'err'); g('price').focus(); return; }
+      const patch = { name, nameHi: Safe.text(g('nameHi').value, Safe.LIM.name), price, cat: g('cat').value };
+      if (g('outlet')) patch.outlet = g('outlet').checked;
+      if (pend && pend.id === id && pend.img !== undefined) patch.img = pend.img;
+      if (isNew) Store.add('menu', { img: null, pic: '', own: scope === 'shared' ? null : scope, active: true, demo: false, outlet: true, ...patch }, SRC);
+      else Store.update('menu', id, patch, SRC);
+      toast(tx('Saved')); st.openId = null; pend = null; chips(); list();
+    };
+
     el.onclick = e => {
-      const b = e.target.closest('[data-mm]'); if (!b) return;
-      const a = b.dataset.mm, editing = !!$('.mm-editbar', el);
-      if (a === 'edit') { Motion.swap(el, edit); }
-      else if (a === 'done') { saved = true; Motion.swap(el, view); toast(tx('Menu saved')); }
-      else if (a === 'first') { Motion.swap(el, () => { edit(); const add = $('[data-act=addnew]', el); if (add) add.click(); }); }
-      else if (a === 'pdf') exp(false);
-      else if (a === 'share') exp(true);
-      else if (a === 'scope') { scope = b.dataset.s; open.set.clear(); editing ? edit() : drawView(); }
-      else if (a === 'sep') { makeSeparate(b.dataset.s); editing ? edit() : view(); }
-      else if (a === 'unsep') { dropSeparate(b.dataset.s); editing ? edit() : view(); }
+      const mm = e.target.closest('[data-mm]');
+      if (mm) {
+        const a = mm.dataset.mm;
+        if (a === 'pdf') exp(false); else if (a === 'share') exp(true);
+        else if (a === 'scope') { scope = mm.dataset.s; st.cat = ''; st.openId = null; draw(); }
+        else if (a === 'sep') { makeSeparate(mm.dataset.s); draw(); }
+        else if (a === 'unsep') { dropSeparate(mm.dataset.s); draw(); }
+        return;
+      }
+      const b = e.target.closest('[data-mi]'); if (!b || b.tagName === 'INPUT') return;
+      const a = b.dataset.mi, host = b.closest('[data-id]'), id = host && host.dataset.id;
+      if (a === 'open') { st.openId = st.openId === id ? null : id; pend = null; list(); const f = $('.mi.open', el); if (f && st.openId) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      else if (a === 'new') { st.openId = 'new'; pend = null; list(); const n = $('.mi-new [data-f=name]', el); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }
+      else if (a === 'cat') { st.cat = b.dataset.c; st.limit = 40; chips(); list(); }
+      else if (a === 'more') { st.limit += 60; list(); }
+      else if (a === 'cancel') close();
+      else if (a === 'save') save($('.mi-form', host.closest('.mi') || el));
+      else if (a === 'nophoto') { const fm = b.closest('.mi-form'); pend = { id: fm.dataset.id, img: null }; fm.querySelector('.mi-prev').src = MenuArt.src({ name: $('[data-f=name]', fm).value || '-', cat: $('[data-f=cat]', fm).value }); b.remove(); }
+      else if (a === 'del') {
+        const m = Store.menuItem(id);
+        if (m && confirm(tx('Remove {n} from the menu? Sales already saved keep it.', { n: txn(m.name) }))) { Store.remove('menu', m.id, SRC); st.openId = null; chips(); list(); toast(tx('Removed')); }
+      }
     };
-    el.onchange = e => {
-      const t = e.target; if (!t.dataset || t.dataset.mm !== 'demo') return;
-      if (!t.checked && !confirm(tx('Remove the ready-made menu? Items you added yourself stay. You can turn it back on any time.'))) { t.checked = true; return; }
-      setDemo(t.checked);
+    el.onchange = async e => {
+      const t = e.target;
+      if (t.dataset && t.dataset.mm === 'demo') {
+        if (!t.checked && !confirm(tx('Remove the ready-made menu? Items you added yourself stay. You can turn it back on any time.'))) { t.checked = true; return; }
+        setDemo(t.checked); return;
+      }
+      if (t.dataset && t.dataset.mi === 'active') { const id = t.closest('.mi').dataset.id; Store.update('menu', id, { active: t.checked }, SRC); t.closest('.mi').classList.toggle('mi-off', !t.checked); toast(tx('Saved')); return; }
+      if (t.dataset && t.dataset.mi === 'photo' && t.files[0]) {
+        const fm = t.closest('.mi-form'), prob = Safe.photoProblem(t.files[0]); if (prob) { toast(prob, 'err'); t.value = ''; return; }
+        try { const img = await MenuArt.fromFile(t.files[0]); pend = { id: fm.dataset.id, img }; fm.querySelector('.mi-prev').src = img; toast(tx('Photo ready. Tap Save.')); }
+        catch (err) { toast(tx('Could not read that photo'), 'err'); }
+      }
     };
-    view();
+    el.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.mi-form input')) { e.preventDefault(); save(e.target.closest('.mi-form')); } };
+
+    draw();
+    off = Store.on(src => { if (busy || src === SRC) return; if (src === 'sync' && !Store.changed.has('menu')) return; if (el.contains(document.activeElement) && document.activeElement.matches('input,select,textarea')) return; chips(); list(); });
     return stop;
   },
 };

@@ -1,6 +1,6 @@
 /* Service worker: lets the app open with no signal and start fast. It keeps a copy of the app's own files only.
    Anything from /api (the shared data) is never kept here, so figures are always fresh and nothing private is stored. */
-const CACHE = 'kc-shell-v2';
+const CACHE = 'kc-shell-v3';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

@@ -78,7 +78,7 @@ const OUTLETS = ['swami', 'kitchen'];
 const ROLES = ['owner', ...OUTLETS];
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MAX_ROW = 90000;          // one row, as text (a menu photo is the biggest)
+const MAX_ROW = 150000;          // one row, as text (a menu photo is the biggest)
 const MAX_OPS = 400;
 const DEFAULT_PIN = '1234';
 const SESSION_DAYS = 30;
@@ -231,6 +231,10 @@ export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
   const out = (code, obj) => { res.statusCode = code; res.end(JSON.stringify(obj)); };
   if (req.method !== 'POST') return out(405, { ok: false, error: 'POST only' });
+  /* only this site's own pages may call the API (a page on another site is refused) */
+  const origin = req.headers.origin;
+  if (origin) { let ok = false; try { ok = new URL(origin).host === req.headers.host; } catch { ok = false; } if (!ok) return out(403, { ok: false, error: 'origin' }); }
+  if (Number(req.headers['content-length'] || 0) > 4 * 1024 * 1024) return out(413, { ok: false, error: 'too big' });
   try {
     const b = await readBody(req);
     const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'x').split(',')[0].trim().slice(0, 45);

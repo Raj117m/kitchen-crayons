@@ -14,6 +14,7 @@ function route(instant) {
   const tabMove = _lastPage === 'admin' && page === 'admin' && Lock.isOpen();
   const dir = tabMove ? Math.sign(ADMIN_ORDER.indexOf(tab) - ADMIN_ORDER.indexOf(_lastTab || 'dashboard')) : 0;
   _lastPage = page; _lastTab = tab;
+  if (tabMove) { const cur = $('#app'); if (cur._admSwitch && cur.querySelector('.a-shell') && cur._admSwitch(tab, dir || 1)) return; }
   Motion.transition(() => {
     const app = $('#app');
     if (_cleanup) { try { _cleanup(); } catch (e) { /* ignore */ } _cleanup = null; }
@@ -59,4 +60,19 @@ function renderHome(app) {
 }
 
 window.addEventListener('hashchange', () => route());
+
+/* Swipe sideways on a phone to move between the owner tabs (not on tables, chips, inputs or anything that scrolls sideways) */
+(() => {
+  let x0 = 0, y0 = 0, t0 = 0, ok = false;
+  const stuck = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { if (n.matches && n.matches('input,textarea,select,.tbl-wrap,.mi-chips,.seg,[data-noswipe]')) return true; if (n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; } return false; };
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); ok = e.touches.length === 1 && innerWidth < 900 && APP_MODE === 'owner' && !!document.querySelector('.a-shell') && !stuck(e.target); }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!ok) return; ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700 || x0 < 24) return;
+    const parts = location.hash.replace(/^#\/?/, '').split('/'); if (parts[0] !== 'admin') return;
+    const i = ADMIN_ORDER.indexOf(parts[1] || 'dashboard'), n = ADMIN_ORDER[i + (dx < 0 ? 1 : -1)];
+    if (n) location.hash = '#/admin/' + n;
+  }, { passive: true });
+})();
 route();

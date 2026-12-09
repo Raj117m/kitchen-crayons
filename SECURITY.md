@@ -32,6 +32,8 @@ Kitchen Crayons runs in two ways, and the protections differ:
 | **Row checks** | Every row written is checked again on the server (ids, dates, number limits, name length, HTML characters removed) and stored as plain JSON. |
 | **No secrets in the repo** | The store address and key are environment variables set by Vercel when the store is connected; the signing secret is generated and kept in the store. |
 | **Two links** | `index.html` (outlets) never shows owner screens; `owner.html` is the owner app (not linked from anywhere, `noindex`). Hiding the owner link is not the protection; the server PIN check is. |
+| **Same-site only** | The API refuses a call that comes from a page on another website (origin check) and any request over 4 MB. |
+| **Browser headers** | HTTPS only for two years (HSTS), no framing by any site, same-origin opener and resource policies, no plugins, forms post only to this site. Set in `vercel.json`. |
 | **Service worker** | Keeps only the app's own files for offline start. Anything from `/api` is never cached. |
 
 ## Honest limits
