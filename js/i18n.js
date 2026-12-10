@@ -645,6 +645,8 @@ const I18N = (() => {
     'Every Pav Bhaji on the menu': 'मेन्यू की सभी पाव भाजी',
     'Every Tawa Pulao on the menu': 'मेन्यू के सभी तवा पुलाव',
     'The big grilled sandwiches, not the mini grills': 'बड़े ग्रिल्ड सैंडविच, मिनी ग्रिल नहीं',
+    'Grilled Sandwiches': 'ग्रिल्ड सैंडविच',
+    'Sandwiches': 'सैंडविच',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */

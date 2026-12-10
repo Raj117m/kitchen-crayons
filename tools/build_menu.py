@@ -98,3 +98,6 @@ os.makedirs(os.path.join(root, 'api'), exist_ok=True)
 open(os.path.join(root, 'api', '_menu.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps({'cats': cats, 'items': items}, ensure_ascii=False))
 print(len(items), 'items;', len(removed), 'repeats removed')
 for r in removed: print('  removed', r)
+
+# NOTE: the Swamy outlet's own 18-item menu (swamy in js/realmenu.js and api/_menu.json) was added by hand from its menu card photos.
+# SWAMY: re-run tools/swamy_menu.py after this script if you rebuild.

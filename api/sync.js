@@ -164,8 +164,18 @@ function visible(role, all) {
   };
 }
 
+/* The Swamy outlet's own menu, written once (so removing it later sticks). */
+async function seedSwamy() {
+  if (await one(['GET', P + 'seeded_swami'])) return;
+  if (!(await one(['SET', P + 'seeded_swami', '1', 'NX']))) return;
+  const cmd = ['HSET', P + 'menu'];
+  (MENU_SEED.swamy || []).forEach((m) => { cmd.push(m.id, JSON.stringify({ ...m, nameHi: '', img: null, own: 'swami', active: true, demo: true, outlet: true })); });
+  if (cmd.length > 2) { await one(cmd); await one(['INCR', P + 'ver']); }
+}
+
 async function pull(role) {
   await seedMenu();
+  await seedSwamy();
   const res = await store([...COLL.map((c) => ['HGETALL', P + c]), ['GET', P + 'ver']]);
   const all = {}; COLL.forEach((c, i) => { all[c] = hashToRows(res[i]); });
   return { ver: parseInt(res[COLL.length] || '0', 10) || 0, data: visible(role, all) };
@@ -252,7 +262,7 @@ export default async function handler(req, res) {
         if (!role) return out(401, { ok: false, error: 'auth' });
         if (b.a === 'pull') {
           const ver = parseInt((await one(['GET', P + 'ver'])) || '0', 10) || 0;
-          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded']))) return out(200, { ok: true, same: true, ver });
+          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami']))) return out(200, { ok: true, same: true, ver });
           return out(200, { ok: true, ...(await pull(role)) });
         }
         if (b.a === 'push') {

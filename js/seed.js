@@ -11,7 +11,11 @@
 const Seed = {
   /* The real menu (js/realmenu.js): every item is on both screens, with its category photo. */
   menu() {
-    return REAL_MENU.items.map(([id, name, price, cat, pic]) => ({ id, name, nameHi: '', price, img: null, pic: 'assets/photos/' + pic + '.webp', cat, own: null, active: true, demo: true, outlet: true }));
+    return Seed.swamyMenu().concat(REAL_MENU.items.map(([id, name, price, cat, pic]) => ({ id, name, nameHi: '', price, img: null, pic: 'assets/photos/' + pic + '.webp', cat, own: null, active: true, demo: true, outlet: true })));
+  },
+  /* The Swamy outlet's own menu (only what its menu card has). */
+  swamyMenu() {
+    return (REAL_MENU.swamy || []).map(([id, name, price, cat, pic]) => ({ id, name, nameHi: '', price, img: null, pic: 'assets/photos/' + pic + '.webp', cat, own: 'swami', active: true, demo: true, outlet: true }));
   },
   cats() { return REAL_MENU.cats; },
   idOf(name) { const r = REAL_MENU.items.find(x => x[1] === name); return r ? r[0] : ''; },

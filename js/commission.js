@@ -16,7 +16,7 @@ const Commission = (() => {
   const GROUPS = [
     { k: 'g_pavbhaji', label: 'Pav Bhaji', hint: 'Every Pav Bhaji on the menu', test: (n) => /pav bhaji/i.test(n) },
     { k: 'g_pulao', label: 'Tawa Pulao (Pulav)', hint: 'Every Tawa Pulao on the menu', test: (n) => /pula[ov]/i.test(n) },
-    { k: 'g_grilled', label: 'Grilled sandwiches (big size)', hint: 'The big grilled sandwiches, not the mini grills', test: (n, cat) => cat === 'bread' && /grilled/i.test(n) && !/mini/i.test(n) },
+    { k: 'g_grilled', label: 'Grilled sandwiches (big size)', hint: 'The big grilled sandwiches, not the mini grills', test: (n, cat) => (cat === 'bread' || cat === 'swg') && /grilled/i.test(n) && !/mini/i.test(n) },
   ];
   const allRow = outlet => (Store.d.staff || []).find(s => s.outlet === outlet && s.name === ALL);
   const groupRate = (outlet, k) => { const r = allRow(outlet); return r && r.rates && typeof r.rates[k] === 'number' ? r.rates[k] : (r ? 0 : DEFAULT); };

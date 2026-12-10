@@ -29,6 +29,7 @@ const Store = (() => {
     const ok = Safe.check(raw, OUTLETS.map(o => o.id), SLOTS.map(s => s.id));
     if (!ok) { data = SYNC_ON ? blank() : Seed.make(); persist(); return; }
     data = ok.data;
+    if (!SYNC_ON && !localStorage.getItem('kod.sw1')) { if (!data.menu.some(m => m.own === 'swami')) data.menu.push(...Seed.swamyMenu()); localStorage.setItem('kod.sw1', '1'); persist(); }
     if (!data.staff) { data.staff = SYNC_ON ? [] : Seed.staff(); persist(); }   // data saved before commissions existed
     if (ok.dropped) { persist(); setTimeout(() => toast(txp(ok.dropped, '{n} damaged entry was skipped', '{n} damaged entries were skipped'), 'err'), 400); }
   }
