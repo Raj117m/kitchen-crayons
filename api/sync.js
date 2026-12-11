@@ -216,7 +216,24 @@ function sheetRow(c, r) {
     default: return null;
   }
 }
-async function sheetUrl() { const u = await one(['GET', P + 'sheet']); return typeof u === 'string' && SHEET_RE.test(u) ? u : ''; }
+/* The owner's Sheet script is connected from the start (Raj's choice: the Sheet is only a readable copy and stays his). The owner can still
+   replace it in the dashboard, or disconnect (stored as 'off'). */
+const DEFAULT_SHEET = 'https://script.google.com/macros/s/AKfycbxrFLqDL5XKxZtel4o8WpfUwLWJi58duvJxABfgDfmNVWK-Utg96natkZ4t6V8QsnTrdw/exec';
+async function sheetUrl() { const u = await one(['GET', P + 'sheet']); if (u === 'off') return ''; return typeof u === 'string' && SHEET_RE.test(u) ? u : DEFAULT_SHEET; }
+const FILL = ['sales', 'purchases', 'invoices', 'staff', 'menu'];
+/* One chunk of everything already saved goes along with each save, until the Sheet has it all (no button needed). */
+async function backfillSheet(url) {
+  const cur = await one(['GET', P + 'sheet_fill']); if (cur === 'done') return;
+  let [ci, from] = String(cur || '0:0').split(':').map((n) => parseInt(n, 10) || 0);
+  while (ci < FILL.length) {
+    const c = FILL[ci], rows = hashToRows(await one(['HGETALL', P + c])).sort((x, y) => String(x.id).localeCompare(String(y.id)));
+    const part = rows.slice(from, from + 250).map((r) => sheetRow(c, r)).filter(Boolean);
+    if (part.length || from === 0) { const r = await sendSheet(url, [{ tab: TABS[c], head: HEAD[c], rows: part, del: [] }]); if (!r.ok) return; }
+    if (from + 250 < rows.length) { await one(['SET', P + 'sheet_fill', ci + ':' + (from + 250)]); return; }
+    ci++; from = 0; await one(['SET', P + 'sheet_fill', ci >= FILL.length ? 'done' : ci + ':0']);
+    return;
+  }
+}
 async function sendSheet(url, tabs) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000); let ok = false, why = '';
   try {
@@ -239,6 +256,7 @@ async function forwardSheet(fwd) {
     }
     const list = Object.values(tabs).filter((x) => x.rows.length || x.del.length);
     if (list.length) await sendSheet(url, list);
+    await backfillSheet(url);
   } catch {}
 }
 
@@ -343,9 +361,9 @@ export default async function handler(req, res) {
         if (b.a === 'setsheet') {
           if (role !== 'owner') return out(403, { ok: false, error: 'owner only' });
           const u = String(b.url || '').trim();
-          if (!u) { await one(['DEL', P + 'sheet']); await one(['DEL', P + 'sheet_status']); return out(200, { ok: true, set: false }); }
+          if (!u) { await one(['SET', P + 'sheet', 'off']); await one(['DEL', P + 'sheet_status']); return out(200, { ok: true, set: false }); }
           if (!SHEET_RE.test(u)) return out(400, { ok: false, error: 'bad url' });
-          await one(['SET', P + 'sheet', u]);
+          await one(['SET', P + 'sheet', u]); await one(['DEL', P + 'sheet_fill']);
           const r = await sendSheet(u, []);   // a hello: the script answers ok
           return out(200, { ok: true, set: true, reached: r.ok, why: r.why });
         }
