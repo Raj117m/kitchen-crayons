@@ -244,7 +244,7 @@ function renderAdmin(root, tab) {
       <div class="mm-search"><input type="search" id="rec-q" placeholder="${tx('Search an item (e.g. paneer tikka)')}" value="${esc(recQ)}" autocomplete="off"></div>
       ${needle ? `<div class="rec-sum"><b>${rows.length ? esc(recQ) : tx('Nothing found')}</b><span>${rows.length ? (recKind === 'sales' ? tx('{n} sold', { n: sumQ }) + ' · ' : '') + inr(sumM) : ''}</span></div>` : ''}
       <div class="rec-list">
-      ${shown.map(r => `<div class="rec"><div class="rec-main"><b>${esc(txn(nm(r)))}</b><small>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''} · ${qtyOf(r)}${recKind === 'sales' && f.outlet === 'all' ? ' · ' + esc(tx(Store.outlet(r.outlet).short)) : ''}</small></div><div class="rec-amt">${inr(money(r))}</div><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></div>`).join('') || `<p class="muted rec-none">${tx('Nothing here for this period.')}</p>`}
+      ${shown.map(r => { const bl = recKind === 'buys' && r.billId && (Store.d.bills || []).find(b => b.id === r.billId); return `<div class="rec${bl && bl.thumb ? ' hb' : ''}">${bl && bl.thumb ? `<button class="rec-bill" data-bill="${esc(bl.id)}" aria-label="${tx('Bill photo')}"><img src="${esc(bl.thumb)}" alt=""></button>` : ''}<div class="rec-main"><b>${esc(txn(nm(r)))}</b><small>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''} · ${qtyOf(r)}${recKind === 'sales' && f.outlet === 'all' ? ' · ' + esc(tx(Store.outlet(r.outlet).short)) : ''}</small></div><div class="rec-amt">${inr(money(r))}</div><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></div>`; }).join('') || `<p class="muted rec-none">${tx('Nothing here for this period.')}</p>`}
       </div>
       ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">${tx('Show more ({n} left)', { n: rows.length - shown.length })}</button>` : ''}</section>`;
     wireFilters(drawRecords);
@@ -252,7 +252,10 @@ function renderAdmin(root, tab) {
     const q = $('#rec-q', body); let qt = 0;
     q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { recQ = q.value.trim(); recLimit = 40; const at = q.selectionStart; drawRecords(); const n = $('#rec-q', body); n.focus(); n.setSelectionRange(at, at); }, 220); };
     const more = $('#rec-more', body); if (more) more.onclick = () => { recLimit += 80; drawRecords(); };
-    body.onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; if (confirm(tx('Remove this entry? This cannot be undone.'))) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
+    body.onclick = e => {
+      const bb = e.target.closest('[data-bill]');
+      if (bb) { const bl = (Store.d.bills || []).find(x => x.id === bb.dataset.bill); if (bl && bl.thumb) { const ov = document.createElement('div'); ov.className = 'lightbox'; ov.innerHTML = `<img src="${esc(bl.thumb)}" alt="${tx('Bill photo')}">`; ov.onclick = () => ov.remove(); document.body.appendChild(ov); } return; }
+      const b = e.target.closest('[data-del]'); if (!b) return; if (confirm(tx('Remove this entry? This cannot be undone.'))) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
   }
 
   /* ---------- COMMISSION ---------- */

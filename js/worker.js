@@ -34,7 +34,7 @@ function renderWorker(root, outletId) {
     <div id="s-flag"></div>
     <div class="mm-search"><input type="search" id="s-q" placeholder="${tx('Search an item (e.g. paneer)')}" autocomplete="off"></div>
     <div id="s-sel"></div>
-    <div id="s-items"></div>
+    <div id="s-items" class="pick-scroll"></div>
     <div class="total-row" id="s-total"></div>
     <button class="btn btn-big" id="b-sales">${tx('Save sales')}</button>
     <div id="s-saved"></div>
@@ -45,7 +45,11 @@ function renderWorker(root, outletId) {
     <div class="lbl">${tx('Which day?')}</div><div class="chips" id="b-dates"></div>
     <div id="b-flag"></div>
     <div class="bill-box">
-      <label class="btn btn-big btn-wide" style="margin-top:0">${ICON.cart}${tx('Take or choose a bill photo')}<input type="file" accept="image/*" capture="environment" hidden id="b-photo"></label>
+      <div class="bill-btns">
+        <label class="btn btn-big">${ICON.cart}${tx('Take a bill photo')}<input type="file" accept="image/*" capture="environment" hidden class="b-photo"></label>
+        <label class="btn btn-big btn-ghost">${ICON.doc}${tx('From gallery')}<input type="file" accept="image/*" hidden class="b-photo"></label>
+      </div>
+      <button type="button" class="btn btn-ghost btn-wide" id="b-add">+ ${tx('Add an item by hand')}</button>
       <div class="muted small">${tx('The photo is read on this phone. It is not sent to any AI service.')}</div>
       <div id="b-status" class="msg" hidden></div>
     </div>
@@ -222,7 +226,8 @@ function renderWorker(root, outletId) {
         (res.thumb && res.thumb !== 'sample' ? `<br><img class="thumb" src="${esc(res.thumb)}" alt="${tx('Bill photo')}">` : '')
       : tx('Could not find any items on that photo. Try again in good light, with the bill flat and the writing filling the picture.');
   }
-  $('#b-photo', root).onchange = async e => {
+  $('#b-add', root).onclick = () => { st.rows.push({ name: '', qty: '1', unit: 'kg', amount: '' }); drawBuyRows(); const n = $$('.buy-row [data-k=name]', root).pop(); if (n) n.focus(); };
+  $$('.b-photo', root).forEach(inp => inp.onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     const m = $('#b-status', root); m.hidden = false; m.className = 'msg';
     const prob = Safe.photoProblem(f);
@@ -233,7 +238,7 @@ function renderWorker(root, outletId) {
       m.textContent = tx(err.message === 'offline' ? 'Could not load the bill reader. Check the internet and try the photo again.' : 'Could not read that photo. Please try another one.');
     }
     e.target.value = '';
-  };
+  });
   $('#b-save', root).onclick = () => {
     const name = needName(); if (!name) return;
     const L = Safe.LIM;

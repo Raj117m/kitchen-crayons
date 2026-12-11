@@ -647,6 +647,16 @@ const I18N = (() => {
     'The big grilled sandwiches, not the mini grills': 'बड़े ग्रिल्ड सैंडविच, मिनी ग्रिल नहीं',
     'Grilled Sandwiches': 'ग्रिल्ड सैंडविच',
     'Sandwiches': 'सैंडविच',
+    'e.g. Pav Bhaji': 'जैसे पाव भाजी',
+    'Change the item name or rate': 'आइटम का नाम या रेट बदलें',
+    'Remove {n} from the commission list?': '{n} को कमीशन लिस्ट से हटाएँ?',
+    'Please type the item name': 'कृपया आइटम का नाम लिखें',
+    'That item is already on the list': 'यह आइटम लिस्ट में पहले से है',
+    'Extra charge or discount (optional)': 'एक्स्ट्रा चार्ज या डिस्काउंट (ज़रूरी नहीं)',
+    'Take a bill photo': 'बिल की फोटो लें',
+    'From gallery': 'गैलरी से चुनें',
+    'Add an item by hand': 'हाथ से आइटम जोड़ें',
+    'Type words from the menu name. Every word must be in the item name.': 'मेन्यू के नाम से शब्द लिखें। हर शब्द आइटम के नाम में होना चाहिए।',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */

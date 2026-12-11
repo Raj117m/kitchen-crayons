@@ -9,30 +9,40 @@
  */
 const Commission = (() => {
   const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  const find = (outlet, name) => (Store.d.staff || []).find(s => s.outlet === outlet && s.name !== 'All staff' && same(s.name, name || ''));
-  /* Commission per item for everyone (set by the owner, default Rs 4): Pav Bhaji, Tawa Pulao and the big grilled sandwiches.
-     Kept as one hidden "All staff" row per place, so every phone can work out the commission when a sale is saved. */
-  const ALL = 'All staff', DEFAULT = 4;
-  const GROUPS = [
-    { k: 'g_pavbhaji', label: 'Pav Bhaji', hint: 'Every Pav Bhaji on the menu', test: (n) => /pav bhaji/i.test(n) },
-    { k: 'g_pulao', label: 'Tawa Pulao (Pulav)', hint: 'Every Tawa Pulao on the menu', test: (n) => /pula[ov]/i.test(n) },
-    { k: 'g_grilled', label: 'Grilled sandwiches (big size)', hint: 'The big grilled sandwiches, not the mini grills', test: (n, cat) => (cat === 'bread' || cat === 'swg') && /grilled/i.test(n) && !/mini/i.test(n) },
-  ];
-  const allRow = outlet => (Store.d.staff || []).find(s => s.outlet === outlet && s.name === ALL);
-  const groupRate = (outlet, k) => { const r = allRow(outlet); return r && r.rates && typeof r.rates[k] === 'number' ? r.rates[k] : (r ? 0 : DEFAULT); };
-  const groupOf = (itemId, itemName) => {
-    const m = Store.menuItem ? Store.menuItem(itemId) : null; const n = itemName || (m && m.name) || '', cat = m && m.cat;
-    return GROUPS.find(g => g.test(n, cat));
+  const find = (outlet, name) => (Store.d.staff || []).find(s => s.outlet === outlet && !isRule(s) && same(s.name, name || ''));
+  /* Commission per kind of item, for everyone (the owner sets the item name and the rupees; the first version had Rs 4 for three kinds).
+     Kept as hidden rows named "@<item name>", one set per place, so every phone can work out the commission when a sale is saved.
+     An item matches a rule when every word of the rule is found in the item's name or its group name (Pulav = Pulao). */
+  const DEFAULT_RULES = [['Pav Bhaji', 4], ['Tawa Pulao', 4], ['Grilled Sandwiches', 4]];
+  const LEGACY = ['g_pavbhaji', 'g_pulao', 'g_grilled'];
+  const isRule = s => typeof s.name === 'string' && (s.name === 'All staff' || s.name.charAt(0) === '@');
+  const norm = t => String(t || '').toLowerCase().replace(/pulav/g, 'pulao').replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const rulesFor = outlet => {
+    const rows = (Store.d.staff || []).filter(x => x.outlet === outlet && x.name.charAt(0) === '@');
+    if (rows.length) return rows.filter(x => x.name.length > 1).map(x => ({ text: x.name.slice(1), rate: x.rate })).sort((p, q) => p.text.localeCompare(q.text));
+    const old = (Store.d.staff || []).find(x => x.outlet === outlet && x.name === 'All staff'), lg = (old && old.rates) || {};
+    return DEFAULT_RULES.map(([t, d], i) => ({ text: t, rate: typeof lg[LEGACY[i]] === 'number' ? lg[LEGACY[i]] : d }));
   };
-  /* The rate for one person selling one product: their own rate for it, else the all-staff rate for that kind of item, else their "other items" rate. */
+  const catLabelOf = id => { const c = (typeof REAL_MENU !== 'undefined' ? REAL_MENU.cats : []).find(k => k.id === id); return c ? c.label : ''; };
+  const matches = (rule, name, cat) => {
+    const words = norm(rule.text).split(' ').filter(Boolean); if (!words.length) return false;
+    const hay = norm(name + ' ' + catLabelOf(cat)).split(' ');
+    return words.every(w => hay.some(h => h.startsWith(w)));
+  };
+  const ruleRate = (outlet, itemId, itemName) => {
+    const m = Store.menuItem ? Store.menuItem(itemId) : null, n = itemName || (m && m.name) || '', cat = m && m.cat;
+    const r = rulesFor(outlet).find(x => matches(x, n, cat));
+    return r ? r.rate : null;
+  };
+  /* The rate for one person selling one product: their own rate for it, else the rate for that kind of item, else their "other items" rate. */
   const rateOf = (outlet, name, itemId, itemName) => {
     const p = find(outlet, name);
     const own = p && itemId && p.rates ? p.rates[itemId] : undefined;
     if (typeof own === 'number') return own;
-    const g = groupOf(itemId, itemName); if (g) return groupRate(outlet, g.k);
+    const g = ruleRate(outlet, itemId, itemName); if (g !== null) return g;
     return p ? (p.rate || 0) : 0;
   };
-  const paid = r => r.qty * (r.comm != null ? r.comm : rateOf(r.outlet, r.by, r.itemId, r.itemName));
+  const paid = r => r.qty * (r.comm > 0 ? r.comm : rateOf(r.outlet, r.by, r.itemId, r.itemName));
   const rt = n => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
 
   /* One row per person per outlet (items sold, what is owed), each with one line per product. */
@@ -62,7 +72,7 @@ const Commission = (() => {
 
   /* The owner's controls: set rates per person and per product, remove a person, add a person. */
   function editor(el, sales, onChange) {
-    const staff = (Store.d.staff || []).filter(x => x.name !== ALL);
+    const staff = (Store.d.staff || []).filter(x => !isRule(x));
     const listed = new Set(staff.map(s => s.outlet + '|' + s.name.trim().toLowerCase()));
     const unlisted = calc(sales).filter(x => !listed.has(x.outlet + '|' + x.name.trim().toLowerCase()));
     const outletOpts = sel => Store.OUTLETS.map(o => `<option value="${o.id}"${o.id === sel ? ' selected' : ''}>${esc(tx(o.short))}</option>`).join('');
@@ -108,7 +118,7 @@ const Commission = (() => {
       qt = setTimeout(() => { const st = prodState[card.dataset.id] = prodState[card.dataset.id] || { set: new Set(), q: '' }; st.q = e.target.value.trim(); fillProds(card); }, 200);
     });
     const rate = v => { const r = Safe.amount(v, Safe.LIM.rate); if (r === null || r === 'big') { toast(tx('Rate must be a number from 0 to {n}', { n: Safe.LIM.rate }), 'err'); return null; } return r; };
-    const clash = (outlet, name, skipId) => name === ALL || (Store.d.staff || []).some(s => s.id !== skipId && s.outlet === outlet && same(s.name, name));
+    const clash = (outlet, name, skipId) => name.charAt(0) === '@' || name === 'All staff' || (Store.d.staff || []).some(s => s.id !== skipId && s.outlet === outlet && same(s.name, name));
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.save) {
@@ -142,32 +152,39 @@ const Commission = (() => {
     };
   }
 
-  /* "Commission per item": one line per kind of item with a pencil to change the rate. Owner dashboard only. */
+  /* "Commission per item": a line per kind of item with a pencil to change its name and rate, + Add item, and Remove. Owner dashboard only. */
   function products(el, onChange) {
-    let editing = null;
+    let editing = null;                       // index of the line being changed, or -1 for a new one
+    const save = list => {
+      Store.OUTLETS.forEach(o => {
+        (Store.d.staff || []).filter(x => x.outlet === o.id && isRule(x)).forEach(x => Store.remove('staff', x.id, 'admin'));
+        (list.length ? list : [{ text: '', rate: 0 }]).forEach(r => Store.add('staff', { outlet: o.id, name: '@' + r.text, rate: r.rate, rates: {} }, 'admin'));
+      });
+      editing = null; draw(); if (onChange) onChange();
+    };
     const draw = () => {
-      el.innerHTML = `<div class="cp-list">${GROUPS.map(g => {
-        const r = groupRate('kitchen', g.k);
-        return editing === g.k
-          ? `<div class="cp on" data-k="${g.k}"><span class="cp-n">${tx(g.label)}</span><label class="rate"><span>₹</span><input type="number" inputmode="decimal" min="0" max="${Safe.LIM.rate}" step="any" value="${r}" aria-label="${tx(g.label)}"></label><button class="btn btn-small btn-green" data-cp="save">${tx('Save')}</button><button class="btn btn-small btn-ghost" data-cp="cancel">${tx('Cancel')}</button></div>`
-          : `<div class="cp" data-k="${g.k}"><span class="cp-n">${tx(g.label)}<small>${tx(g.hint)}</small></span><b class="cp-r">${rt(r)}<small>${tx('per item')}</small></b><button class="cp-edit" data-cp="edit" aria-label="${tx('Change the rate')}" title="${tx('Change the rate')}">${ICON.edit}</button></div>`;
-      }).join('')}</div>`;
-      const inp = $('.cp.on input', el); if (inp) { inp.focus(); inp.select(); }
+      const list = rulesFor('kitchen');
+      const line = (r, i) => editing === i
+        ? `<div class="cp on" data-i="${i}"><label class="cp-in"><span>${tx('Item name')}</span><input type="text" class="cp-name" maxlength="28" value="${esc(r.text)}" placeholder="${tx('e.g. Pav Bhaji')}"><small class="muted">${tx('Type words from the menu name. Every word must be in the item name.')}</small></label><label class="rate"><span>₹</span><input type="number" class="cp-rate" inputmode="decimal" min="0" max="${Safe.LIM.rate}" step="any" value="${r.rate}" aria-label="${tx('Rate')}"></label><div class="cp-act"><button class="btn btn-small btn-green" data-cp="save">${tx('Save')}</button><button class="btn btn-small btn-ghost" data-cp="cancel">${tx('Cancel')}</button>${i >= 0 ? `<button class="linklike danger" data-cp="del">${tx('Remove')}</button>` : ''}</div></div>`
+        : `<div class="cp" data-i="${i}"><span class="cp-n">${esc(r.text)}</span><b class="cp-r">${rt(r.rate)}<small>${tx('per item')}</small></b><button class="cp-edit" data-cp="edit" aria-label="${tx('Change the item name or rate')}" title="${tx('Change the item name or rate')}">${ICON.edit}</button></div>`;
+      el.innerHTML = `<div class="cp-list">${list.map(line).join('')}${editing === -1 ? line({ text: '', rate: DEFAULT_RULES[0][1] }, -1) : ''}</div>
+        ${editing === null ? `<button class="btn btn-ghost btn-wide" data-cp="add">+ ${tx('Add item')}</button>` : ''}`;
+      const inp = $('.cp.on .cp-name', el); if (inp) { inp.focus(); inp.select(); }
     };
     el.onclick = e => {
       const b = e.target.closest('[data-cp]'); if (!b) return;
-      const k = b.closest('.cp').dataset.k;
-      if (b.dataset.cp === 'edit') { editing = k; draw(); }
-      else if (b.dataset.cp === 'cancel') { editing = null; draw(); }
-      else if (b.dataset.cp === 'save') {
-        const v = Safe.amount($('input', b.closest('.cp')).value, Safe.LIM.rate);
+      const a = b.dataset.cp, row = b.closest('.cp'), i = row ? +row.dataset.i : null, list = rulesFor('kitchen');
+      if (a === 'edit') { editing = i; draw(); }
+      else if (a === 'add') { editing = -1; draw(); }
+      else if (a === 'cancel') { editing = null; draw(); }
+      else if (a === 'del') { if (confirm(tx('Remove {n} from the commission list?', { n: list[i].text }))) save(list.filter((_, k) => k !== i)); }
+      else if (a === 'save') {
+        const text = Safe.text($('.cp-name', row).value, 28), v = Safe.amount($('.cp-rate', row).value, Safe.LIM.rate);
+        if (!text) { toast(tx('Please type the item name'), 'err'); $('.cp-name', row).focus(); return; }
         if (v === null || v === 'big') { toast(tx('Rate must be a number from 0 to {n}', { n: Safe.LIM.rate }), 'err'); return; }
-        Store.OUTLETS.forEach(o => {
-          const row = allRow(o.id), cur = {};
-          GROUPS.forEach(g => { cur[g.k] = groupRate(o.id, g.k); }); cur[k] = v;
-          if (row) Store.update('staff', row.id, { rates: cur }, 'admin'); else Store.add('staff', { outlet: o.id, name: ALL, rate: 0, rates: cur }, 'admin');
-        });
-        editing = null; toast(tx('Saved')); draw(); if (onChange) onChange();
+        if (list.some((r, k) => k !== i && norm(r.text) === norm(text))) { toast(tx('That item is already on the list'), 'err'); return; }
+        const next = list.slice(); if (i === -1) next.push({ text, rate: v }); else next[i] = { text, rate: v };
+        save(next); toast(tx('Saved'));
       }
     };
     draw();

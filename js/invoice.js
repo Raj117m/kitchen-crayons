@@ -106,10 +106,12 @@ const InvoiceUI = (() => {
         <div class="lbl">${tx('What did they order?')}</div>
         <div class="mm-search"><input type="search" id="iv-q" placeholder="${tx('Search an item (e.g. paneer)')}" autocomplete="off"></div>
         <div id="iv-sel"></div>
-        <div id="iv-items"></div>
+        <div id="iv-items" class="pick-scroll"></div>
+        <details class="more inv-extra"><summary>${tx('Extra charge or discount (optional)')}</summary>
         <div class="two-in"><div><div class="lbl">${tx('Extra charge (e.g. delivery)')}</div>
           <input id="iv-xl" type="text" maxlength="30" placeholder="${tx('Delivery')}"><input id="iv-xa" type="number" inputmode="decimal" min="0" max="${Safe.LIM.amount}" step="any" placeholder="₹" style="margin-top:8px"></div>
           <div><div class="lbl">${tx('Discount')}</div><input id="iv-disc" type="number" inputmode="decimal" min="0" max="${Safe.LIM.amount}" step="any" placeholder="₹"></div></div>
+        </details>
         <div class="total-row" id="iv-total"></div>
         <button class="btn btn-big" id="iv-make">${tx('Create invoice PDF')}</button>
         <div id="iv-result"></div>
