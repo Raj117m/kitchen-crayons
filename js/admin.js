@@ -209,7 +209,9 @@ function renderAdmin(root, tab) {
     </div>` : ''}`;
     wireFilters(drawDashboard); Motion.countUp(body);
     body.onchange = e => { if (e.target.dataset && e.target.dataset.q === 'toggle') { localStorage.setItem('kod.detail', e.target.checked ? '1' : '0'); Motion.swap(body, drawDashboard); } };
-    body.onclick = e => { const b = e.target.closest('[data-q=detail]'); if (b) { localStorage.setItem('kod.detail', '1'); Motion.swap(body, drawDashboard); } };
+    /* "N things to check": turn on the detailed view if needed, then jump to the list of checks and open the first one */
+    const toChecks = () => { const p = $('#p-leaks', body); if (!p) return; p.scrollIntoView({ block: 'start' }); const d = p.querySelector('details'); if (d) d.open = true; };
+    body.onclick = e => { const b = e.target.closest('[data-q=detail]'); if (!b) return; if (detail) { toChecks(); return; } localStorage.setItem('kod.detail', '1'); Motion.swap(body, drawDashboard); setTimeout(toChecks, 450); };
     if ($('#rp-w', body)) { $('#rp-w', body).onclick = () => Report.download(7, findLeaks); $('#rp-m', body).onclick = () => Report.download(30, findLeaks); }
   }
 
@@ -279,8 +281,9 @@ function renderAdmin(root, tab) {
     body.innerHTML = filterBar() + `<section class="panel" id="p-rec">${kindBar()}
       <div class="mm-search"><input type="search" id="rec-q" placeholder="${tx('Search an item (e.g. paneer tikka)')}" value="${esc(recQ)}" autocomplete="off"></div>
       ${needle ? `<div class="rec-sum"><b>${rows.length ? esc(recQ) : tx('Nothing found')}</b><span>${rows.length ? (recKind === 'sales' ? tx('{n} sold', { n: sumQ }) + ' · ' : '') + inr(sumM) : ''}</span></div>` : ''}
-      <div class="rec-list">
-      ${shown.map(r => `<div class="rec"><div class="rec-main"><b>${esc(txn(nm(r)))}</b><small>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''} · ${qtyOf(r)}${recKind === 'sales' && f.outlet === 'all' ? ' · ' + esc(tx(Store.outlet(r.outlet).short)) : ''}</small></div><div class="rec-amt">${inr(money(r))}</div><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></div>`).join('') || `<p class="muted rec-none">${tx('Nothing here for this period.')}</p>`}
+      <div class="rec-list rec-cols${recKind === 'buys' ? ' rec-buys' : ''}">
+      ${shown.length ? `<div class="rec rec-head" aria-hidden="true"><span>${tx('Day')}</span><span>${tx('Item')}</span><span class="r"><span class="qf">${tx('Quantity')}</span><span class="qs">${tx('Qty')}</span></span><span class="r">${tx('Total amount')}</span><span></span></div>` : ''}
+      ${shown.map(r => `<div class="rec"><div class="rec-day">${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''}</div><div class="rec-main"><b>${esc(txn(nm(r)))}</b>${recKind === 'sales' && f.outlet === 'all' ? `<small>${esc(tx(Store.outlet(r.outlet).short))}</small>` : ''}</div><div class="rec-qty">${qtyOf(r)}</div><div class="rec-amt">${inr(money(r))}</div><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></div>`).join('') || `<p class="muted rec-none">${tx('Nothing here for this period.')}</p>`}
       </div>
       ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">${tx('Show more ({n} left)', { n: rows.length - shown.length })}</button>` : ''}</section>`;
     wireFilters(drawRecords);

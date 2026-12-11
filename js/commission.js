@@ -18,9 +18,9 @@ const Commission = (() => {
   const norm = t => String(t || '').toLowerCase().replace(/pulav/g, 'pulao').replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
   const rulesFor = outlet => {
     const rows = (Store.d.staff || []).filter(x => x.outlet === outlet && x.name.charAt(0) === '@');
-    if (rows.length) return rows.filter(x => x.name.length > 1).map(x => ({ text: x.name.slice(1), rate: x.rate })).sort((p, q) => p.text.localeCompare(q.text));
+    if (rows.length) return rows.filter(x => x.name.length > 1).map(x => ({ text: x.name.slice(1), rate: x.rate, ov: Object.assign({}, x.rates || {}) })).sort((p, q) => p.text.localeCompare(q.text));
     const old = (Store.d.staff || []).find(x => x.outlet === outlet && x.name === 'All staff'), lg = (old && old.rates) || {};
-    return DEFAULT_RULES.map(([t, d, k]) => ({ text: t, rate: typeof lg[k] === 'number' ? lg[k] : d }));
+    return DEFAULT_RULES.map(([t, d, k]) => ({ text: t, rate: typeof lg[k] === 'number' ? lg[k] : d, ov: {} }));
   };
   /* A rule covers an item when every word of the rule is found at the start of a word in the item's name ("sandwich" is ignored: Veg Grilled is a grilled sandwich). */
   const words = t => norm(t).split(' ').filter(w => w && !/^sandw/.test(w));
@@ -31,13 +31,16 @@ const Commission = (() => {
     const hay = norm(name).split(' ');
     return w.every(x => hay.some(h => h.startsWith(x)));
   };
+  /* Is this item on the rule's list? The owner can tick items in (ov = 1) or out (ov = 0) by hand; otherwise the words decide. */
+  const isIn = (rule, id, name, cat) => { const o = rule.ov && rule.ov[id]; return o === 1 || (o !== 0 && matches(rule, name, cat)); };
   const ruleRate = (outlet, itemId, itemName) => {
     const m = Store.menuItem ? Store.menuItem(itemId) : null, n = itemName || (m && m.name) || '';
-    const r = rulesFor(outlet).filter(x => matches(x, n, m && m.cat)).sort((p, q) => words(q.text).length - words(p.text).length)[0];   // the most exact rule wins
+    const r = rulesFor(outlet).filter(x => isIn(x, itemId, n, m && m.cat)).sort((p, q) => words(q.text).length - words(p.text).length)[0];   // the most exact rule wins
     return r ? r.rate : null;
   };
   /* The menu items a rule covers (for the owner to check). */
-  const covers = text => (Store.d.menu || []).filter(m => m.active && matches({ text }, m.name, m.cat)).map(m => m.name);
+  const coverItems = rule => (Store.d.menu || []).filter(m => m.active && isIn(rule, m.id, m.name, m.cat));
+  const covers = (text, ov) => coverItems({ text, ov: ov || {} }).map(m => m.name);
   /* The rate for one person selling one product: their own rate for it, else the rate for that kind of item, else their "other items" rate. */
   const rateOf = (outlet, name, itemId, itemName) => {
     const p = find(outlet, name);
@@ -159,18 +162,29 @@ const Commission = (() => {
   /* "Commission per item": a line per kind of item with a pencil to change its name and rate, + Add item, and Remove. Owner dashboard only. */
   function products(el, onChange) {
     let editing = null;                       // index of the line being changed, or -1 for a new one
+    let openKey = null, itemQ = '';           // which line shows its item list, and the search text inside it
     const save = list => {
       Store.OUTLETS.forEach(o => {
         (Store.d.staff || []).filter(x => x.outlet === o.id && isRule(x) && x.name.charAt(0) !== '#').forEach(x => Store.remove('staff', x.id, 'admin'));
-        (list.length ? list : [{ text: '', rate: 0 }]).forEach(r => Store.add('staff', { outlet: o.id, name: '@' + r.text, rate: r.rate, rates: {} }, 'admin'));
+        (list.length ? list : [{ text: '', rate: 0 }]).forEach(r => Store.add('staff', { outlet: o.id, name: '@' + r.text, rate: r.rate, rates: r.ov || {} }, 'admin'));
       });
       editing = null; draw(); if (onChange) onChange();
+    };
+    /* The items under one category: tick or untick each one; search the whole menu to put another item on this list. */
+    const itemPanel = r => {
+      const have = coverItems(r), set = new Set(have.map(m => m.id)), q = itemQ.toLowerCase();
+      const found = q ? (Store.d.menu || []).filter(m => m.active && !set.has(m.id) && (m.name.toLowerCase().includes(q) || txn(m.name).toLowerCase().includes(q))).slice(0, 30) : [];
+      const row = (m, on) => `<label class="cp-it"><input type="checkbox" data-it="${m.id}" ${on ? 'checked' : ''}><span>${esc(txn(m.name))}${m.own ? ` <small>${esc(tx(Store.outlet(m.own).short))}</small>` : ''}</span></label>`;
+      return `<div class="cp-items"><p class="muted small">${tx('Tick = this item gets the rate above. Untick to take it off the list.')}</p>
+        <div class="cp-itl">${have.map(m => row(m, true)).join('') || `<p class="muted small">${tx('No menu item is on this list yet.')}</p>`}</div>
+        <div class="mm-search"><input type="search" class="cp-iq" placeholder="${tx('Search the menu to add an item here')}" value="${esc(itemQ)}" autocomplete="off"></div>
+        ${q ? `<div class="cp-itl">${found.map(m => row(m, false)).join('') || `<p class="muted small">${tx('Nothing found')}</p>`}</div>` : ''}</div>`;
     };
     const draw = () => {
       const list = rulesFor('kitchen');
       const line = (r, i) => editing === i
         ? `<div class="cp on" data-i="${i}"><label class="cp-in"><span>${tx('Item name')}</span><input type="text" class="cp-name" maxlength="28" value="${esc(r.text)}" placeholder="${tx('e.g. Pav Bhaji')}" list="cp-dl" autocomplete="off"><input type="text" hidden><small class="muted">${tx('Type words from the menu name. Every word must be in the item name.')}</small><small class="cp-live" data-live></small></label><label class="rate"><span>₹</span><input type="number" class="cp-rate" inputmode="decimal" min="0" max="${Safe.LIM.rate}" step="any" value="${r.rate}" aria-label="${tx('Rate')}"></label><div class="cp-act"><button class="btn btn-small btn-green" data-cp="save">${tx('Save')}</button><button class="btn btn-small btn-ghost" data-cp="cancel">${tx('Cancel')}</button>${i >= 0 ? `<button class="linklike danger" data-cp="del">${tx('Remove')}</button>` : ''}</div></div>`
-        : `<div class="cp" data-i="${i}"><span class="cp-n">${esc(r.text)}<small class="cp-cv">${txp(covers(r.text).length, 'Covers {n} item on the menu', 'Covers {n} items on the menu')}</small></span><b class="cp-r">${rt(r.rate)}<small>${tx('per item')}</small></b><button class="cp-edit" data-cp="edit" aria-label="${tx('Change the item name or rate')}" title="${tx('Change the item name or rate')}">${ICON.edit}</button></div>`;
+        : `<div class="cp" data-i="${i}"><span class="cp-n">${esc(r.text)}<button class="cp-cv cp-toggle" data-cp="items" aria-expanded="${openKey === norm(r.text)}">${txp(coverItems(r).length, 'Covers {n} item on the menu', 'Covers {n} items on the menu')} · ${tx(openKey === norm(r.text) ? 'Hide the items' : 'Change the items')}</button></span><b class="cp-r">${rt(r.rate)}<small>${tx('per item')}</small></b><button class="cp-edit" data-cp="edit" aria-label="${tx('Change the item name or rate')}" title="${tx('Change the item name or rate')}">${ICON.edit}</button>${openKey === norm(r.text) ? itemPanel(r) : ''}</div>`;
       const addBtn = `<button class="btn btn-ghost btn-wide cp-add" data-cp="add">+ ${tx('Add item')}</button>`;
       el.innerHTML = `${editing === null ? addBtn : ''}<div class="cp-list">${editing === -1 ? line({ text: '', rate: DEFAULT_RULES[0][1] }, -1) : ''}${list.map(line).join('')}</div>
         ${editing === null && list.length > 4 ? addBtn : ''}<datalist id="cp-dl">${[...new Set((Store.d.menu || []).filter(m => m.active).map(m => m.name))].map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
@@ -183,12 +197,26 @@ const Commission = (() => {
       out.className = 'cp-live ' + (c.length ? 'ok' : 'none');
       out.innerHTML = c.length ? `${txp(c.length, 'Covers {n} item', 'Covers {n} items')}: ${show}${c.length > 4 ? ', …' : ''}` : (inp.value.trim() ? tx('No menu item has these words yet') : '');
     };
-    el.oninput = e => { if (e.target.classList.contains('cp-name')) liveHint(); };
+    let qt2 = 0;
+    el.oninput = e => {
+      if (e.target.classList.contains('cp-name')) liveHint();
+      else if (e.target.classList.contains('cp-iq')) { const v = e.target.value; clearTimeout(qt2); qt2 = setTimeout(() => { itemQ = v.trim(); draw(); const n = $('.cp-iq', el); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 200); }
+    };
+    el.onchange = e => {
+      const c = e.target; if (!c.dataset || !c.dataset.it) return;
+      const row = c.closest('.cp'), i = +row.dataset.i, list = rulesFor('kitchen'), r = list[i], m = (Store.d.menu || []).find(x => x.id === c.dataset.it);
+      if (!r || !m) return;
+      const ov = Object.assign({}, r.ov), natural = matches(r, m.name, m.cat);
+      if (c.checked === natural) delete ov[m.id]; else ov[m.id] = c.checked ? 1 : 0;
+      if (Object.keys(ov).length > 190) { toast(tx('Too many hand-picked items for one list. Change the item name instead.'), 'err'); c.checked = !c.checked; return; }
+      list[i] = { ...r, ov }; save(list); toast(tx('Saved'));
+    };
     el.onclick = e => {
       const b = e.target.closest('[data-cp]'); if (!b) return;
       const a = b.dataset.cp, row = b.closest('.cp'), i = row ? +row.dataset.i : null, list = rulesFor('kitchen');
       if (a === 'edit') { editing = i; draw(); }
       else if (a === 'add') { editing = -1; draw(); }
+      else if (a === 'items') { const k = norm(list[i].text); openKey = openKey === k ? null : k; itemQ = ''; draw(); }
       else if (a === 'cancel') { editing = null; draw(); }
       else if (a === 'del') { if (confirm(tx('Remove {n} from the commission list?', { n: list[i].text }))) save(list.filter((_, k) => k !== i)); }
       else if (a === 'save') {
@@ -196,8 +224,8 @@ const Commission = (() => {
         if (!text) { toast(tx('Please type the item name'), 'err'); $('.cp-name', row).focus(); return; }
         if (v === null || v === 'big') { toast(tx('Rate must be a number from 0 to {n}', { n: Safe.LIM.rate }), 'err'); return; }
         if (list.some((r, k) => k !== i && norm(r.text) === norm(text))) { toast(tx('That item is already on the list'), 'err'); return; }
-        const next = list.slice(); if (i === -1) next.push({ text, rate: v }); else next[i] = { text, rate: v };
-        save(next); toast(tx('Saved'));
+        const next = list.slice(); if (i === -1) next.push({ text, rate: v, ov: {} }); else next[i] = { text, rate: v, ov: list[i].ov || {} };
+        openKey = null; save(next); toast(tx('Saved'));
       }
     };
     draw();

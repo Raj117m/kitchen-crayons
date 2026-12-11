@@ -560,6 +560,23 @@ button,a,input,select,label,summary{touch-action:manipulation}
 .rec-amt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rec .x{min-width:0;height:36px;font-size:.74rem;padding:0 10px}
 .rec-none{padding:14px 4px}
+#p-leaks{scroll-margin-top:84px}
+/* v37: records in columns: Day, Item, Quantity, Total amount, Remove */
+.rec-cols .rec{grid-template-columns:46px minmax(0,1fr) 28px 56px 52px;gap:6px;padding:10px 8px}
+.rec-cols .rec>*{min-width:0}
+.rec-buys .rec{grid-template-columns:46px minmax(0,1fr) 46px 56px 52px}
+.rec-cols .rec-main b{-webkit-line-clamp:3;font-size:.86rem;overflow-wrap:anywhere}
+.rec-cols .x{height:34px;font-size:.62rem;padding:0 4px}
+.rec-cols .qf{display:none}
+.rec-cols .rec-day{font-size:.7rem}
+.rec-cols .rec-head{background:transparent;border-color:transparent;padding-top:2px;padding-bottom:0;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.rec-cols .r{text-align:right}
+.rec-day{font-size:.78rem;font-weight:600;line-height:1.25;color:var(--ink)}
+.rec-day .pill{display:inline-block;margin-top:2px}
+.rec-qty{text-align:right;font-variant-numeric:tabular-nums;font-size:.85rem;font-weight:600}
+.rec-cols .rec-amt{text-align:right;font-size:.9rem}
+.rec-cols .rec-main small{margin-top:1px}
+@media(min-width:700px){.rec-cols .rec{grid-template-columns:110px minmax(0,1fr) 90px 110px 80px;gap:6px 14px;padding:10px 12px}.rec-cols .qf{display:inline}.rec-cols .qs{display:none}.rec-cols .x{font-size:.74rem;padding:0 10px}.rec-cols .rec-main b{font-size:1rem}.rec-cols .rec-day{font-size:.9rem}.rec-day{font-size:.9rem}.rec-qty{font-size:.95rem}.rec-cols .rec-amt{font-size:1rem}}
 /* commission as cards */
 .cm-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 12px}
 .cm-sum > div{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.62);border:1px solid var(--line-2);min-width:0}
@@ -733,5 +750,13 @@ button,a,input,select,label,summary{touch-action:manipulation}
 .cp-cv{display:block;color:var(--muted);font-size:.76rem;font-weight:500;margin-top:2px}
 .cp-live{display:block;font-size:.82rem;margin-top:4px}.cp-live.ok{color:var(--green,#1B8A5A)}.cp-live.none{color:#B4531C}
 .cp-add{margin:0 0 10px}
+/* v37: the items under each commission category */
+.cp-toggle{background:none;border:0;padding:6px 0;font:inherit;font-size:.78rem;font-weight:600;text-align:left;cursor:pointer;color:var(--primary-d);text-decoration:underline;text-underline-offset:3px;min-height:36px}
+.cp-items{flex:1 1 100%;width:100%;margin-top:4px;padding-top:8px;border-top:1px dashed var(--line)}
+.cp-itl{display:grid;gap:2px;max-height:300px;overflow:auto;margin:6px 0}
+.cp-it{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 8px;border-radius:10px;cursor:pointer;line-height:1.25}
+.cp-it:hover{background:var(--primary-t)}
+.cp-it input{width:22px;height:22px;flex:none;accent-color:var(--primary-d,#C2410C)}
+.cp-it small{color:var(--muted);font-size:.72rem;margin-left:4px}
 .sheet-st{font-weight:600;margin:6px 0 12px}.sheet-st.ok{color:#1B8A5A}.sheet-st.bad{color:#B4531C}
 .sheet-act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}.sheet-act .btn{width:auto;margin:0}
