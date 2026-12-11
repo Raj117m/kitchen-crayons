@@ -13,14 +13,23 @@ const Commission = (() => {
   /* Commission per kind of item, for everyone (the owner sets the item name and the rupees; the first version had Rs 4 for three kinds).
      Kept as hidden rows named "@<item name>", one set per place, so every phone can work out the commission when a sale is saved.
      An item matches a rule when every word of the rule is found in the item's name or its group name (Pulav = Pulao). */
-  const DEFAULT_RULES = [['Pav Bhaji', 4, 'g_pavbhaji'], ['Grilled Sandwich', 4, 'g_grilled'], ['Tawa Pulao', 4, 'g_pulao']];   // each one covers every type with those words in its name (Extra Butter Pav is not on it)
+  /* The owner's list (her message): every Pav Bhaji, these six grilled sandwiches only, the three Tawa Pulao, and Extra Butter Pav (a small rate, not the full Rs 4: it is the loophole she warned about).
+     The last entry is the exact list of names for a rule; the owner can change any of it in the Commission tab. */
+  const GRILLED_ONLY = ['Paneer Tikka Grilled', 'Paneer Cheese Chilli Grilled', 'Cheese Chilli Grilled', 'Mix Veg Grilled', 'Masala Grilled', 'Classic Cheese Grilled'];
+  const DEFAULT_RULES = [['Pav Bhaji', 4, 'g_pavbhaji'], ['Grilled Sandwich', 4, 'g_grilled', GRILLED_ONLY], ['Tawa Pulao', 4, 'g_pulao'], ['Extra Butter Pav', 1, 'g_butterpav']];
   const isRule = s => typeof s.name === 'string' && (s.name === 'All staff' || s.name.charAt(0) === '@' || s.name.charAt(0) === '#');   // '#' = the person in charge of an outlet (js/app.js)
   const norm = t => String(t || '').toLowerCase().replace(/pulav/g, 'pulao').replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  /* For a rule that covers an exact list of names: tick those items in, and every other item the words would catch out. */
+  const onlyOv = (text, names) => {
+    const set = new Set(names.map(norm)), ov = {};
+    (Store.d.menu || []).forEach(m => { const want = set.has(norm(m.name)); if (want) ov[m.id] = 1; else if (matches({ text }, m.name, m.cat)) ov[m.id] = 0; });
+    return ov;
+  };
   const rulesFor = outlet => {
     const rows = (Store.d.staff || []).filter(x => x.outlet === outlet && x.name.charAt(0) === '@');
     if (rows.length) return rows.filter(x => x.name.length > 1).map(x => ({ text: x.name.slice(1), rate: x.rate, ov: Object.assign({}, x.rates || {}) })).sort((p, q) => p.text.localeCompare(q.text));
     const old = (Store.d.staff || []).find(x => x.outlet === outlet && x.name === 'All staff'), lg = (old && old.rates) || {};
-    return DEFAULT_RULES.map(([t, d, k]) => ({ text: t, rate: typeof lg[k] === 'number' ? lg[k] : d, ov: {} }));
+    return DEFAULT_RULES.map(([t, d, k, only]) => ({ text: t, rate: typeof lg[k] === 'number' ? lg[k] : d, ov: only ? onlyOv(t, only) : {} })).sort((p, q) => p.text.localeCompare(q.text));
   };
   /* A rule covers an item when every word of the rule is found at the start of a word in the item's name ("sandwich" is ignored: Veg Grilled is a grilled sandwich). */
   const words = t => norm(t).split(' ').filter(w => w && !/^sandw/.test(w));
