@@ -11,7 +11,7 @@ const Explain = (() => {
   const I = (sel, t, what, why, see) => ({ sel, t, what, why, see });
 
   const WORKER = [
-    I('#c-sales', 'Step 1: What was sold', 'Type your name, search an item or open a group, then tap + for each item sold. Pick the day and the part of the day.', 'Revenue, best sellers, busy hours and each person\'s commission all come from here. Forgot a day? Pick that earlier day; the owner sees it marked as late.', 'Dashboard: Revenue, Best sellers, When things sell.'),
+    I('#c-sales', 'Step 1: What was sold', 'Type your name, search an item or open a group, then tap + for each item sold.', 'Revenue, best sellers and each person\'s commission all come from here. Forgot a day? Pick that earlier day; the owner sees it marked as late.', 'Dashboard: Revenue, Best sellers.'),
     I('#c-buy', 'Step 2: Raw materials bought', 'Take a photo of the bill. The phone reads it and fills the lines. Check them, fix anything wrong, then save.', 'Raw materials are the main cost. A bill photo is proof of what was paid.', 'Dashboard: Spent and Profit. Days with spending but no bill get flagged.'),
     I('.bill-box', 'Reading a bill photo', 'The phone reads the bill by itself. The photo is not sent to any AI service.', 'It saves typing and keeps your numbers private. Staff still check the lines it filled in.', 'The bill shows next to the entry in Records.'),
     I('#c-menu', 'Menu', 'One list of dishes with name, price and picture, in groups.', 'Change a price once and it changes everywhere. Past sales keep the price they were sold at.', 'The owner can edit the same list in the Menu tab.'),
@@ -33,7 +33,6 @@ const Explain = (() => {
       I('#p-leaks', 'Where money may be leaking', 'Automatic checks: spending with no sales, no bill photo, unusually high spend, days at a loss and late entries.', 'It points the owner to the days worth asking about, without reading every row.', 'These are checks, not proof.'),
       I('#p-trend', 'Day by day', 'Green is sales, orange is raw materials spent.', 'Slow days and sudden spending jumps stand out.', 'Hover or tap a bar for the numbers.'),
       I('#p-sellers', 'Best sellers', 'Items ranked by how many were sold.', 'Decide what to cook more of, push harder or drop.', 'Picture, count and rupees for each item.'),
-      I('#p-when', 'When things sell', 'Sales split by part of the day.', 'Staff the busy hours and find the quiet ones.', 'It uses the part of the day chosen when sales were saved.'),
     ],
     commission: [
       I('#p-comm', 'Commission to pay', 'Items sold times that person\'s rate for each product.', 'Pay is worked out from the sales each person entered, so there is nothing to argue about.', 'Example: 120 Pav Bhaji at ₹6 each is ₹720.'),

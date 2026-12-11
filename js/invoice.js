@@ -3,8 +3,8 @@
  * on this device, ready to send to the customer on WhatsApp.
  *  - Items and prices come from the one menu (so a menu change shows here at once).
  *  - Business name and details are set by the owner (kept in this browser only).
- *  - The customer's name and phone are NOT saved. The phone is only used to open the WhatsApp chat.
- *  - Only the invoice counter is kept, so numbers go up one by one.
+ *  - Every invoice made is also saved (customer, items, amounts) in the shared data and listed under "Saved invoices", so the owner can open, download or re-send it.
+ *  - Invoice numbers go up one by one across all phones (the next number is taken from the saved invoices).
  */
 const InvoiceUI = (() => {
   const K_BIZ = 'kod.biz', K_NO = 'kod.inv';
@@ -17,7 +17,7 @@ const InvoiceUI = (() => {
     if (!out.payee) out.payee = DEFAULT_BIZ.payee;
     return out;
   };
-  const nextNo = () => (parseInt(localStorage.getItem(K_NO), 10) || 0) + 1;
+  const nextNo = () => Math.max(parseInt(localStorage.getItem(K_NO), 10) || 0, ...(Store.d.invoices || []).map(r => parseInt(String(r.no).split('-').pop(), 10) || 0)) + 1;
   const prefix = b => (b.name.match(/\b\w/g) || ['I']).join('').toUpperCase().slice(0, 4);
   const noText = (b, n) => `${prefix(b)}-${String(n).padStart(4, '0')}`;
   const waNumber = p => { let d = String(p || '').replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return d.length >= 11 && d.length <= 15 ? d : ''; };
@@ -99,10 +99,12 @@ const InvoiceUI = (() => {
     const st = { qty: {}, result: null };
     root.innerHTML = `
       <div class="inv">
+        <div class="seg inv-tabs" role="group" aria-label="${tx('Invoices')}"><button class="on" data-ivt="new">${tx('New invoice')}</button><button data-ivt="saved">${tx('Saved invoices')} <span id="iv-cnt"></span></button></div>
+        <div id="iv-pane-new">
         <div class="lbl">${tx('Customer name')}</div>
         <input id="iv-name" type="text" maxlength="40" autocomplete="off" placeholder="${tx('Who is this invoice for?')}">
         <div class="lbl">${tx('Customer WhatsApp number (optional)')}</div>
-        <input id="iv-phone" type="text" inputmode="tel" maxlength="16" autocomplete="off" placeholder="${tx('Only used to open the chat. Not saved.')}">
+        <input id="iv-phone" type="text" inputmode="tel" maxlength="16" autocomplete="off" placeholder="${tx('Used to open the WhatsApp chat')}">
         <div class="lbl">${tx('What did they order?')}</div>
         <div class="mm-search"><input type="search" id="iv-q" placeholder="${tx('Search an item (e.g. paneer)')}" autocomplete="off"></div>
         <div id="iv-sel"></div>
@@ -116,6 +118,8 @@ const InvoiceUI = (() => {
         <button class="btn btn-big" id="iv-make">${tx('Create invoice PDF')}</button>
         <div id="iv-result"></div>
         ${opt.bizEdit ? `<details class="more"><summary>${tx('Business details on the invoice')}</summary><div id="iv-biz"></div></details>` : ''}
+        </div>
+        <div id="iv-pane-saved" hidden></div>
       </div>`;
 
     const open = { set: new Set(), q: '' };
@@ -157,6 +161,7 @@ const InvoiceUI = (() => {
       try {
         const doc = draw(inv, b), blob = doc.blob();
         localStorage.setItem(K_NO, String(n));
+        Store.add('invoices', { outlet: 'kitchen', no: inv.no, date: inv.date, customer, phone, sub: f.sub, extra: f.extra, discount: f.discount, total: f.total, lines: f.lines.map(l => ({ name: l.name, qty: l.qty, price: l.price })), ts: Date.now(), by: '' }, 'invoice');
         st.result = { blob, name: `invoice-${inv.no}.pdf`, preview: doc.preview(), inv, b, wa: waNumber(phone) };
         showResult();
       } catch (e) { console.error(e); toast(tx('Could not make the invoice'), 'err'); }
@@ -188,8 +193,49 @@ const InvoiceUI = (() => {
         localStorage.setItem(K_BIZ, JSON.stringify(o)); toast(tx('Saved'));
       };
     }
-    items(); bizForm();
-    const off = Store.on(() => { items(); });   // menu edited elsewhere: refresh items and prices
+    /* ---- saved invoices: every invoice made is kept; open one to see it, get the PDF again or send it ---- */
+    const sv = { q: '', limit: 20, open: null };
+    const paneNew = $('#iv-pane-new', root), paneSaved = $('#iv-pane-saved', root);
+    const saved = () => (Store.d.invoices || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0) || String(b.no).localeCompare(String(a.no)));
+    const pdfOf = r => draw({ ...r, lines: r.lines.map(l => ({ ...l, im: null })) }, biz());
+    function drawSaved() {
+      const all = saved(), q = sv.q.toLowerCase(), list = q ? all.filter(r => (r.customer + ' ' + r.no).toLowerCase().includes(q)) : all;
+      $('#iv-cnt', root).textContent = all.length ? '(' + all.length + ')' : '';
+      if (paneSaved.hidden) return;
+      const sum = list.reduce((a, r) => a + r.total, 0), shown = list.slice(0, sv.limit);
+      paneSaved.innerHTML = all.length ? `<div class="sv-sum"><div><small>${tx('Invoices')}</small><b>${list.length}</b></div><div><small>${tx('Total billed')}</small><b>${inr(sum)}</b></div></div>
+        <div class="mm-search"><input type="search" id="sv-q" placeholder="${tx('Search by customer or number')}" value="${esc(sv.q)}" autocomplete="off"></div>
+        <div class="sv-list">${shown.map(r => `<details class="sv" data-id="${r.id}"${sv.open === r.id ? ' open' : ''}><summary><span class="sv-no">${esc(r.no)}</span><span class="sv-who"><b>${esc(r.customer)}</b><small>${fmtDay(r.date)}${r.phone ? ' · ' + esc(r.phone) : ''}</small></span><b class="sv-t">${inr(r.total)}</b></summary>
+          <div class="sv-body">${r.lines.map(l => `<div class="sv-ln"><span>${esc(l.name)}</span><span>${l.qty} × ${inr(l.price)}</span><b>${inr(l.qty * l.price)}</b></div>`).join('')}
+            ${r.extra && r.extra.amount ? `<div class="sv-ln"><span>${esc(r.extra.label || tx('Extra charge'))}</span><span></span><b>${inr(r.extra.amount)}</b></div>` : ''}
+            ${r.discount ? `<div class="sv-ln"><span>${tx('Discount')}</span><span></span><b>-${inr(r.discount)}</b></div>` : ''}
+            <div class="sv-ln sv-tot"><span>${tx('Total')}</span><span></span><b>${inr(r.total)}</b></div>
+            <div class="sv-act"><button class="btn btn-small" data-sv="pdf">${tx('Download PDF')}</button>${Pdf.canShareFiles() ? `<button class="btn btn-small btn-green" data-sv="share">${tx('Send on WhatsApp')}</button>` : ''}${waNumber(r.phone) ? `<a class="btn btn-small btn-ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/${waNumber(r.phone)}?text=${encodeURIComponent(message(biz(), r))}">${tx('WhatsApp chat')}</a>` : ''}${APP_MODE === 'owner' ? `<button class="linklike danger" data-sv="del">${tx('Remove')}</button>` : ''}</div></div></details>`).join('')}</div>
+        ${list.length > sv.limit ? `<button class="btn btn-ghost btn-wide" data-sv="more">${tx('Show more ({n} left)', { n: list.length - sv.limit })}</button>` : ''}`
+        : `<p class="muted">${tx('No invoices yet. Each invoice you make is saved here.')}</p>`;
+      const qi = $('#sv-q', paneSaved);
+      if (qi) qi.oninput = () => { sv.q = qi.value.trim(); sv.limit = 20; const pos = qi.selectionStart; drawSaved(); const n = $('#sv-q', paneSaved); n.focus(); n.setSelectionRange(pos, pos); };
+    }
+    paneSaved.onclick = e => {
+      const b = e.target.closest('[data-sv]'); if (!b) return;
+      const a = b.dataset.sv, host = b.closest('.sv'), id = host && host.dataset.id, r = id && saved().find(x => x.id === id);
+      if (a === 'more') { sv.limit += 40; drawSaved(); return; }
+      if (!r) return;
+      sv.open = id;
+      const nm = `invoice-${r.no}.pdf`;
+      try {
+        if (a === 'pdf') Pdf.save(pdfOf(r).blob(), nm);
+        else if (a === 'share') Pdf.share(pdfOf(r).blob(), nm, message(biz(), r));
+        else if (a === 'del' && confirm(tx('Remove this invoice from the list? This cannot be undone.'))) { Store.remove('invoices', id, 'admin'); sv.open = null; drawSaved(); }
+      } catch (err) { console.error(err); toast(tx('Could not make the invoice'), 'err'); }
+    };
+    $('.inv-tabs', root).onclick = e => {
+      const b = e.target.closest('[data-ivt]'); if (!b) return;
+      $$('.inv-tabs button', root).forEach(x => x.classList.toggle('on', x === b));
+      const sav = b.dataset.ivt === 'saved'; paneNew.hidden = sav; paneSaved.hidden = !sav; drawSaved();
+    };
+    items(); bizForm(); drawSaved();
+    const off = Store.on(src => { if (src !== 'invoice' || !paneNew.hidden) items(); drawSaved(); });   // menu edited elsewhere: refresh items and prices; a new invoice: refresh the saved list
     return off;
   }
 

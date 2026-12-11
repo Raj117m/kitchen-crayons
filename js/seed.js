@@ -110,6 +110,6 @@ const Seed = {
         }
       }
     }
-    return { v: 1, menu, sales, purchases, bills, staff, seededOn: T };
+    return { v: 1, menu, sales, purchases, bills, staff, invoices: [], seededOn: T };
   },
 };

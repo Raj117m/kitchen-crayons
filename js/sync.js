@@ -82,6 +82,10 @@ const Sync = (() => {
       } catch (e) { return { ok: false, error: 'net' }; }
     },
     async setPin(r, pin) { try { const j = await call({ a: 'setpin', t: token, role: r, pin }); return { ok: !!j.ok }; } catch (e) { return { ok: false }; } },
+    /* The owner's Google Sheet copy (see docs/google-sheet/): save its address, read its status, send everything again */
+    async sheetSet(url) { try { return await call({ a: 'setsheet', t: token, url }); } catch (e) { return { ok: false }; } },
+    async sheetStatus() { try { return await call({ a: 'sheetstatus', t: token }); } catch (e) { return { ok: false }; } },
+    async sheetSync(c, from) { try { return await call({ a: 'sheetsync', t: token, c, from }); } catch (e) { return { ok: false, why: 'No internet' }; } },
     queue(ops) { queue.push(...ops); saveQ(); clearTimeout(Sync._t); Sync._t = setTimeout(flush, 250); },
     pull, forget, flush,
   };

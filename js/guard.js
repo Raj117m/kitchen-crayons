@@ -71,6 +71,10 @@ const Safe = (() => {
       staff: Array.isArray(d.staff) ? keep(d.staff, r => id(r.id) && outlet(r.outlet) && str(r.name, LIM.person) && r.name.length > 0 && num(r.rate, LIM.rate)
         && (r.rates == null || (typeof r.rates === 'object' && !Array.isArray(r.rates) && Object.keys(r.rates).length <= 200 && Object.keys(r.rates).every(k => id(k) && num(r.rates[k], LIM.rate)))))
         .map(r => ({ id: r.id, outlet: r.outlet, name: r.name, rate: r.rate, rates: Object.assign(Object.create(null), r.rates || {}) })) : undefined,
+      invoices: keep(d.invoices, r => id(r.id) && outlet(r.outlet) && str(r.no, 20) && date(r.date) && str(r.customer, 40) && (r.phone == null || str(r.phone, 16)) && num(r.sub, 1e10) && num(r.total, 1e10) && num(r.discount, 1e10)
+        && !!r.extra && typeof r.extra === 'object' && str(r.extra.label || '', 30) && num(r.extra.amount, 1e10) && Array.isArray(r.lines) && r.lines.length > 0 && r.lines.length <= 100
+        && r.lines.every(l => !!l && str(l.name, LIM.name) && num(l.qty, LIM.qty) && num(l.price, LIM.price)) && ts(r.ts))
+        .map(r => ({ id: r.id, outlet: r.outlet, no: r.no, date: r.date, customer: r.customer, phone: r.phone || '', sub: r.sub, total: r.total, discount: r.discount, extra: { label: r.extra.label || '', amount: r.extra.amount }, lines: r.lines.map(l => ({ name: l.name, qty: l.qty, price: l.price })), ts: r.ts || 0, by: typeof r.by === 'string' ? r.by.slice(0, 30) : '' })),
       bills: keep(d.bills, r => id(r.id) && (r.thumb == null || r.thumb === 'sample' || JPEG.test(r.thumb))),
     };
     return { data: out, dropped };

@@ -10,7 +10,7 @@
 function renderAdmin(root, tab) {
   if (!Lock.isOpen()) return Lock.render(root, () => route());   // owner PIN first (js/lock.js)
   const cleanups = [];
-  const f = { range: (v => ['1','y','3','5','7','14'].includes(v) ? v : '7')(localStorage.getItem('kod.range')), outlet: localStorage.getItem('kod.outlet') || 'all' };
+  const f = { range: (v => ['1','y','3','5','7','14','all'].includes(v) ? v : '7')(localStorage.getItem('kod.range')), outlet: localStorage.getItem('kod.outlet') || 'all' };
   tab = ['dashboard', 'menu', 'records', 'commission', 'invoice'].includes(tab) ? tab : 'dashboard';
 
   const navTab = tab;
@@ -32,7 +32,8 @@ function renderAdmin(root, tab) {
     </div></header>
     <div class="a-main" id="a-body"></div>
     <div class="a-main" id="a-pin" hidden></div>
-    <footer class="a-foot">${SYNC_ON ? '' : `<button class="linklike" id="a-reset">${tx('Reset demo data')}</button>`}<button class="linklike" id="a-pinbtn">${tx('Change PINs')}</button>
+    <div class="a-main" id="a-sheet" hidden></div>
+    <footer class="a-foot">${SYNC_ON ? '' : `<button class="linklike" id="a-reset">${tx('Reset demo data')}</button>`}<button class="linklike" id="a-pinbtn">${tx('Change PINs')}</button>${SYNC_ON ? `<button class="linklike" id="a-sheetbtn">${tx('Google Sheet')}</button>` : ''}
      <span>${tx(SYNC_ON ? 'Saved online: the owner app and both outlets see the same data.' : 'Data lives only in this browser. Nothing is uploaded.')}</span>${creditsLine()}</footer>
    </div>
    <nav class="a-bar" aria-label="${tx('Owner sections')}">${TABS.map(link).join('')}</nav>
@@ -40,12 +41,57 @@ function renderAdmin(root, tab) {
   const body = $('#a-body', root);
   $$('[data-lock]', root).forEach(b => { b.onclick = () => Lock.lock(); });
   $('#a-pinbtn', root).onclick = () => { const el = $('#a-pin', root); if (el.hidden) { Lock.changeForm(el); $('#pin-new', el).focus(); } else { el.hidden = true; el.innerHTML = ''; } };
+  if ($('#a-sheetbtn', root)) $('#a-sheetbtn', root).onclick = () => { const el = $('#a-sheet', root); if (el.hidden) sheetForm(el); else { el.hidden = true; el.innerHTML = ''; } };
   if ($('#a-reset', root)) $('#a-reset', root).onclick = () => { if (confirm(tx('Replace everything with fresh sample data? Your entries will be lost.'))) { Store.reset('admin'); toast(tx('Demo data reset')); route(); } };
+
+  /* ---------- Google Sheet copy: a separate Sheet for the owner that gets every sale, raw material, invoice, commission item and menu change ---------- */
+  function sheetForm(el) {
+    el.hidden = false;
+    const when = t => { const d = new Date(t); return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+    const draw = async () => {
+      el.innerHTML = `<div class="panel" style="max-width:560px"><h2>${tx('Google Sheet copy')}</h2><p class="muted small">${tx('Checking…')}</p></div>`;
+      const s = await Sync.sheetStatus(), st = s && s.status;
+      el.innerHTML = `<div class="panel" style="max-width:560px">
+        <h2>${tx('Google Sheet copy')}</h2>
+        <p class="muted small">${tx('Every sale, raw material, invoice, commission item and menu change is also saved in your own Google Sheet.')}</p>
+        <p class="sheet-st ${s && s.set ? (st && st.ok === false ? 'bad' : 'ok') : ''}">${!s || !s.ok ? tx('Could not check. Check the internet.') : s.set ? (st ? (st.ok ? tx('Connected. Last copy sent {t}', { t: when(st.t) }) : tx('Connected, but the last copy failed ({t}): {w}', { t: when(st.t), w: esc(tx(st.why || 'Could not reach the Sheet')) })) : tx('Connected')) : tx('Not connected yet')}</p>
+        <label class="lbl" for="sh-url">${tx('Web app address of the Sheet script')}</label>
+        <input id="sh-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+        <div class="sheet-act"><button class="btn btn-small" id="sh-save">${tx('Connect')}</button>${s && s.set ? `<button class="btn btn-small btn-green" id="sh-all">${tx('Send everything now')}</button><button class="linklike danger" id="sh-off">${tx('Disconnect')}</button>` : ''}</div>
+        <p class="muted small" id="sh-msg" role="status"></p></div>`;
+      const msg = t => { $('#sh-msg', el).textContent = t; };
+      $('#sh-save', el).onclick = async () => {
+        const u = $('#sh-url', el).value.trim();
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,200}\/exec$/.test(u)) { toast(tx('That is not a Google Apps Script address ending in /exec'), 'err'); return; }
+        msg(tx('Checking…')); const r = await Sync.sheetSet(u);
+        if (!r.ok) { msg(tx('Could not save. Check the internet.')); return; }
+        toast(r.reached ? tx('Connected to the Sheet') : tx('Saved, but the Sheet did not answer'), r.reached ? undefined : 'err'); draw();
+      };
+      if ($('#sh-off', el)) $('#sh-off', el).onclick = async () => { if (!confirm(tx('Stop copying to the Google Sheet? What is already in the Sheet stays.'))) return; await Sync.sheetSet(''); draw(); };
+      if ($('#sh-all', el)) $('#sh-all', el).onclick = async () => {
+        const b = $('#sh-all', el); b.disabled = true;
+        for (const c of ['sales', 'purchases', 'invoices', 'staff', 'menu']) {
+          let from = 0;
+          while (from >= 0) {
+            msg(tx('Sending {n}…', { n: tx({ sales: 'Sales', purchases: 'Raw materials', invoices: 'Invoices', staff: 'Commission', menu: 'Menu' }[c]) })); const r = await Sync.sheetSync(c, from);
+            if (!r.ok) { msg(tx('Stopped: {w}', { w: tx(r.why || 'Could not reach the Sheet') })); b.disabled = false; return; }
+            from = r.next;
+          }
+        }
+        msg(tx('Everything was sent to the Sheet.')); b.disabled = false; toast(tx('Sent to the Sheet'));
+      };
+    };
+    draw();
+  }
 
   /* ---------- shared filter + queries ---------- */
   const range = () => {
     const t = today();
     if (f.range === 'y') { const y = addDays(t, -1); return { from: y, to: y }; }
+    if (f.range === 'all') {   // everything ever saved, from the first entry to today
+      const d = Store.d, first = [...d.sales, ...d.purchases].reduce((m, r) => (r.date < m ? r.date : m), t);
+      return { from: first, to: t };
+    }
     return { from: addDays(t, -(+f.range - 1)), to: t };
   };
   function slice() {
@@ -55,7 +101,7 @@ function renderAdmin(root, tab) {
   }
   const rev = rows => rows.reduce((a, r) => a + r.qty * r.price, 0);
   const exp = rows => rows.reduce((a, r) => a + r.amount, 0);
-  const RANGES = [['1', 'Today'], ['y', 'Yesterday'], ['3', '3 days'], ['5', '5 days'], ['7', '7 days'], ['14', '14 days']];
+  const RANGES = [['1', 'Today'], ['y', 'Yesterday'], ['3', '3 days'], ['5', '5 days'], ['7', '7 days'], ['14', '14 days'], ['all', 'All']];
   function filterBar(withOutlet = true) {
     return `<div class="filters">
       <div class="seg seg-rng" data-g="range" role="group" aria-label="${tx('Period')}">${RANGES.map(([v, l]) => `<button class="${f.range === v ? 'on' : ''}" data-v="${v}">${tx(l)}</button>`).join('')}</div>
@@ -111,14 +157,9 @@ function renderAdmin(root, tab) {
     S.sales.forEach(r => byDate[r.date].rev += r.qty * r.price);
     S.buys.forEach(r => byDate[r.date].exp += r.amount);
 
-    // items + slots
-    const items = {}; S.sales.forEach(r => { const i = items[r.itemName] = items[r.itemName] || { q: 0, a: 0, slots: {} }; i.q += r.qty; i.a += r.qty * r.price; i.slots[r.slot] = (i.slots[r.slot] || 0) + r.qty; });
+    // items
+    const items = {}; S.sales.forEach(r => { const i = items[r.itemName] = items[r.itemName] || { q: 0, a: 0, slots: {} }; i.q += r.qty; i.a += r.qty * r.price; });
     const itemRows = Object.entries(items).sort((a, b) => b[1].q - a[1].q);
-    const slotUnits = {}, slotBest = {};
-    SLOTS.forEach(s => { slotUnits[s.id] = 0; });
-    itemRows.forEach(([n, i]) => SLOTS.forEach(s => { const q = i.slots[s.id] || 0; slotUnits[s.id] += q; if (q > (slotBest[s.id]?.q || 0)) slotBest[s.id] = { n, q }; }));
-    const topSlot = SLOTS.slice().sort((a, b) => slotUnits[b.id] - slotUnits[a.id])[0];
-    const heatMax = Math.max(1, ...itemRows.flatMap(([, i]) => SLOTS.map(s => i.slots[s.id] || 0)));
 
     // per outlet
     const perOutlet = Store.OUTLETS.map(o => {
@@ -164,11 +205,6 @@ function renderAdmin(root, tab) {
 
     <section class="panel" id="p-sellers"><h2>${tx('Best sellers')}</h2>
         ${itemRows.length ? `<p class="callout">${tx('<b>{n}</b> sells the most: {q} sold, {a}.', { n: esc(txn(itemRows[0][0])), q: itemRows[0][1].q, a: inr(itemRows[0][1].a) })}</p>` + sellers(itemRows) : `<p class="muted">${tx('No sales in this period.')}</p>`}
-      </section>
-    <section class="panel" id="p-when"><h2>${tx('When things sell')}</h2>
-        ${itemRows.length ? `<p class="callout">${tx('Busiest: <b>{s}</b> ({h}) with {n} items', { s: topSlot.label, h: topSlot.hint, n: slotUnits[topSlot.id] })}</p>` + barList(SLOTS.map(s => ({ l: s.label, v: slotUnits[s.id] })), v => tx('{n} sold', { n: v }), '#2858C3') : `<p class="muted">${tx('No sales in this period.')}</p>`}
-        ${itemRows.length ? `<details class="more"><summary>${tx('Item by time of day')}</summary><div class="heat"><table class="tbl small-t"><thead><tr><th>${tx('Item')}</th>${SLOTS.map(s => `<th class="r">${s.label}</th>`).join('')}</tr></thead><tbody>${itemRows.map(([n, i]) => `<tr><td>${esc(txn(n))}</td>${SLOTS.map(s => { const q = i.slots[s.id] || 0; return `<td class="r hc" style="background:rgba(253,109,3,${(q / heatMax * .42).toFixed(2)})">${q}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-        <p class="muted small">${tx('Time comes from the part of the day the worker picked when saving sales.')}</p></details>` : ''}
       </section>
     </div>` : ''}`;
     wireFilters(drawDashboard); Motion.countUp(body);
@@ -244,7 +280,7 @@ function renderAdmin(root, tab) {
       <div class="mm-search"><input type="search" id="rec-q" placeholder="${tx('Search an item (e.g. paneer tikka)')}" value="${esc(recQ)}" autocomplete="off"></div>
       ${needle ? `<div class="rec-sum"><b>${rows.length ? esc(recQ) : tx('Nothing found')}</b><span>${rows.length ? (recKind === 'sales' ? tx('{n} sold', { n: sumQ }) + ' · ' : '') + inr(sumM) : ''}</span></div>` : ''}
       <div class="rec-list">
-      ${shown.map(r => { const bl = recKind === 'buys' && r.billId && (Store.d.bills || []).find(b => b.id === r.billId); return `<div class="rec${bl && bl.thumb ? ' hb' : ''}">${bl && bl.thumb ? `<button class="rec-bill" data-bill="${esc(bl.id)}" aria-label="${tx('Bill photo')}"><img src="${esc(bl.thumb)}" alt=""></button>` : ''}<div class="rec-main"><b>${esc(txn(nm(r)))}</b><small>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''} · ${qtyOf(r)}${recKind === 'sales' && f.outlet === 'all' ? ' · ' + esc(tx(Store.outlet(r.outlet).short)) : ''}</small></div><div class="rec-amt">${inr(money(r))}</div><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></div>`; }).join('') || `<p class="muted rec-none">${tx('Nothing here for this period.')}</p>`}
+      ${shown.map(r => `<div class="rec"><div class="rec-main"><b>${esc(txn(nm(r)))}</b><small>${fmtDay(r.date)}${isLate(r) ? ` <span class="pill warn">${tx('late')}</span>` : ''} · ${qtyOf(r)}${recKind === 'sales' && f.outlet === 'all' ? ' · ' + esc(tx(Store.outlet(r.outlet).short)) : ''}</small></div><div class="rec-amt">${inr(money(r))}</div><button class="x" data-del="${r.id}" aria-label="${tx('Remove entry')}">${tx('Remove')}</button></div>`).join('') || `<p class="muted rec-none">${tx('Nothing here for this period.')}</p>`}
       </div>
       ${rows.length > shown.length ? `<button class="btn btn-ghost btn-wide" id="rec-more">${tx('Show more ({n} left)', { n: rows.length - shown.length })}</button>` : ''}</section>`;
     wireFilters(drawRecords);
@@ -252,10 +288,7 @@ function renderAdmin(root, tab) {
     const q = $('#rec-q', body); let qt = 0;
     q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { recQ = q.value.trim(); recLimit = 40; const at = q.selectionStart; drawRecords(); const n = $('#rec-q', body); n.focus(); n.setSelectionRange(at, at); }, 220); };
     const more = $('#rec-more', body); if (more) more.onclick = () => { recLimit += 80; drawRecords(); };
-    body.onclick = e => {
-      const bb = e.target.closest('[data-bill]');
-      if (bb) { const bl = (Store.d.bills || []).find(x => x.id === bb.dataset.bill); if (bl && bl.thumb) { const ov = document.createElement('div'); ov.className = 'lightbox'; ov.innerHTML = `<img src="${esc(bl.thumb)}" alt="${tx('Bill photo')}">`; ov.onclick = () => ov.remove(); document.body.appendChild(ov); } return; }
-      const b = e.target.closest('[data-del]'); if (!b) return; if (confirm(tx('Remove this entry? This cannot be undone.'))) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
+    body.onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; if (confirm(tx('Remove this entry? This cannot be undone.'))) { Store.remove(recKind === 'sales' ? 'sales' : 'purchases', b.dataset.del, 'admin'); drawRecords(); } };
   }
 
   /* ---------- COMMISSION ---------- */
@@ -294,7 +327,7 @@ function renderAdmin(root, tab) {
     cleanups.splice(0).forEach(c => c && c());
     $$('.a-nav a, .a-bar a', root).forEach(a => { const on = a.getAttribute('href') === '#/admin/' + t; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $('.a-row h1', root).textContent = tx(TITLES[t]);
-    const pin = $('#a-pin', root); pin.hidden = true; pin.innerHTML = '';
+    const pin = $('#a-pin', root); pin.hidden = true; pin.innerHTML = ''; const shp = $('#a-sheet', root); if (shp) { shp.hidden = true; shp.innerHTML = ''; }
     body.onclick = body.onchange = body.oninput = null; body.innerHTML = '';
     window.scrollTo(0, 0);
     start();

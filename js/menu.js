@@ -165,14 +165,19 @@ const MenuUI = {
       if (!confirm(tx('Remove the separate menu of {n}? It goes back to the shared menu.', { n: tx(Store.outlet(o).short) }))) return;
       Store.scopeItems(o).forEach(m => Store.remove('menu', m.id, 'menu-scope')); scope = 'shared';
     };
+    /* Two big tabs at the top of the owner's Menu: who sells what is always clear. */
+    const topTabs = () => {
+      if (!multi) return '';
+      const own = Store.hasOwnMenu('swami'), n = s => Store.scopeItems(s).length;
+      return `<div class="mm-tabs" role="group" aria-label="${tx('Which menu')}">
+        <button class="mm-tab${scope === 'shared' ? ' on' : ''}" data-mm="scope" data-s="shared"><b>${tx('Cloud kitchen menu')}</b><small>${txp(n('shared'), '{n} item', '{n} items')}</small></button>
+        ${own ? `<button class="mm-tab${scope === 'swami' ? ' on' : ''}" data-mm="scope" data-s="swami"><b>${tx('Swamy outlet menu')}</b><small>${txp(n('swami'), '{n} item', '{n} items')}</small></button>`
+              : `<button class="mm-tab plus" data-mm="sep" data-s="swami"><b>+ ${tx('Swamy outlet menu')}</b><small>${tx('Give Swamy its own list')}</small></button>`}</div>
+        <p class="mm-who">${tx(scope === 'shared' ? (own ? 'Only the Cloud kitchen sells these items.' : 'Both places sell these items.') : 'Only the Swamy outlet sells these items.')}</p>`;
+    };
     const scopeBar = () => {
       if (!multi) return '';
-      const own = Store.OUTLETS.filter(o => Store.hasOwnMenu(o.id));
-      const plus = Store.OUTLETS.filter(o => !Store.hasOwnMenu(o.id));
-      return `<div class="mm-scope"><button class="chip${scope === 'shared' ? ' on' : ''}" data-mm="scope" data-s="shared">${tx(own.length ? 'Shared menu' : 'Menu for both places')}</button>
-        ${own.map(o => `<button class="chip${scope === o.id ? ' on' : ''}" data-mm="scope" data-s="${o.id}">${tx('{n} own menu', { n: tx(o.short) })}</button>`).join('')}
-        ${plus.map(o => `<button class="chip plus" data-mm="sep" data-s="${o.id}" title="${tx('Give {n} a menu of its own', { n: tx(o.short) })}">+ ${tx('Separate menu for {n}', { n: tx(o.short) })}</button>`).join('')}
-        ${scope !== 'shared' ? `<button class="linklike danger" data-mm="unsep" data-s="${scope}">${tx('Remove this separate menu')}</button>` : ''}</div>`;
+      return scope !== 'shared' ? `<div class="mm-scope"><button class="linklike danger" data-mm="unsep" data-s="${scope}">${tx('Remove this separate menu')}</button></div>` : '';
     };
     const exp = async (share) => {
       if (busy) return; busy = true;
@@ -195,7 +200,7 @@ const MenuUI = {
           <div class="mi-two"><label class="lbl">${tx('Price (₹)')}<input type="number" inputmode="numeric" min="0" step="1" data-f="price" max="100000" value="${m.price}"></label>
           <label class="lbl">${tx('Tag (group)')}<select data-f="cat">${catOpts(m.cat)}</select></label></div>
           <label class="lbl">${tx('Name in Hindi (optional)')}<input type="text" data-f="nameHi" maxlength="60" value="${esc(m.nameHi || '')}" placeholder="${esc(I18N.auto(m.name))}"></label>
-          ${scope === 'shared' ? `<label class="check"><input type="checkbox" data-f="outlet" ${m.outlet ? 'checked' : ''}> ${tx('Also sold at Swamy outlet')}</label>` : ''}
+          ${scope === 'shared' && !Store.hasOwnMenu('swami') ? `<label class="check"><input type="checkbox" data-f="outlet" ${m.outlet ? 'checked' : ''}> ${tx('Also sold at Swamy outlet')}</label>` : ''}
           <div class="mi-act"><button class="btn btn-green" data-mi="save">${tx('Save')}</button><button class="btn btn-ghost" data-mi="cancel">${tx('Cancel')}</button>
           ${isNew ? '' : `<button class="linklike danger" data-mi="del">${tx('Remove this item')}</button>`}</div>
         </div></div>`;
@@ -224,7 +229,7 @@ const MenuUI = {
     }
     function draw() {
       const has = Store.d.menu.some(m => m.active && !m.own);
-      el.innerHTML = `<div class="mm-sum"></div>
+      el.innerHTML = `${topTabs()}<div class="mm-sum"></div>
         <div class="mm-find"><input type="search" id="mm-q" placeholder="${tx('Search the menu')}" value="${esc(st.q)}" autocomplete="off"><button class="btn btn-add" data-mi="new">+ ${tx('Add item')}</button></div>
         <div class="mi-chips" role="group" aria-label="${tx('Groups')}"></div>
         <div class="mi-list"></div>

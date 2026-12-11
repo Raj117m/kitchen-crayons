@@ -15,7 +15,7 @@ const Store = (() => {
   ];
   let data = null;
   const subs = new Set();
-  const blank = () => ({ v: 1, menu: [], sales: [], purchases: [], bills: [], staff: [] });
+  const blank = () => ({ v: 1, menu: [], sales: [], purchases: [], bills: [], staff: [], invoices: [] });
 
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); return true; }
@@ -28,7 +28,7 @@ const Store = (() => {
     try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
     const ok = Safe.check(raw, OUTLETS.map(o => o.id), SLOTS.map(s => s.id));
     if (!ok) { data = SYNC_ON ? blank() : Seed.make(); persist(); return; }
-    data = ok.data;
+    data = ok.data; if (!data.invoices) data.invoices = [];
     if (!SYNC_ON && !localStorage.getItem('kod.sw1')) { if (!data.menu.some(m => m.own === 'swami')) data.menu.push(...Seed.swamyMenu()); localStorage.setItem('kod.sw1', '1'); persist(); }
     if (!SYNC_ON && !localStorage.getItem('kod.sw2')) { const have = new Set(data.menu.map(m => m.id)); Seed.swamyMenu().forEach(m => { if (!have.has(m.id)) data.menu.push(m); }); localStorage.setItem('kod.sw2', '1'); persist(); }
     if (!data.staff) { data.staff = SYNC_ON ? [] : Seed.staff(); persist(); }   // data saved before commissions existed
@@ -56,7 +56,7 @@ const Store = (() => {
       const ok = Safe.check(Object.assign(blank(), raw || {}), OUTLETS.map(o => o.id), SLOTS.map(s => s.id));
       if (!ok) return false;
       const next = ok.data; if (!next.staff) next.staff = [];
-      const ch = new Set(['menu', 'sales', 'purchases', 'bills', 'staff'].filter(c => JSON.stringify(next[c] || []) !== JSON.stringify(data[c] || [])));
+      const ch = new Set(['menu', 'sales', 'purchases', 'bills', 'staff', 'invoices'].filter(c => JSON.stringify(next[c] || []) !== JSON.stringify(data[c] || [])));
       if (!ch.size) return true;               // same as what is already here: nothing to redraw
       data = next; persist(); this.changed = ch; emit(src); return true;
     },

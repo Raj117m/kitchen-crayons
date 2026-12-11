@@ -13,7 +13,7 @@ const Commission = (() => {
   /* Commission per kind of item, for everyone (the owner sets the item name and the rupees; the first version had Rs 4 for three kinds).
      Kept as hidden rows named "@<item name>", one set per place, so every phone can work out the commission when a sale is saved.
      An item matches a rule when every word of the rule is found in the item's name or its group name (Pulav = Pulao). */
-  const DEFAULT_RULES = [['Pav Bhaji', 4, 'g_pavbhaji'], ['Extra Butter Pav', 4], ['Paneer Tikka Grilled', 4, 'g_grilled'], ['Paneer Cheese Chilli Grilled', 4, 'g_grilled'], ['Cheese Chilli Grilled', 4, 'g_grilled'], ['Mix Veg Grilled', 4, 'g_grilled'], ['Masala Grilled', 4, 'g_grilled'], ['Classic Cheese Grilled', 4, 'g_grilled'], ['Tawa Pulao', 4, 'g_pulao']];
+  const DEFAULT_RULES = [['Pav Bhaji', 4, 'g_pavbhaji'], ['Grilled Sandwich', 4, 'g_grilled'], ['Tawa Pulao', 4, 'g_pulao']];   // each one covers every type with those words in its name (Extra Butter Pav is not on it)
   const isRule = s => typeof s.name === 'string' && (s.name === 'All staff' || s.name.charAt(0) === '@' || s.name.charAt(0) === '#');   // '#' = the person in charge of an outlet (js/app.js)
   const norm = t => String(t || '').toLowerCase().replace(/pulav/g, 'pulao').replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
   const rulesFor = outlet => {
@@ -22,17 +22,22 @@ const Commission = (() => {
     const old = (Store.d.staff || []).find(x => x.outlet === outlet && x.name === 'All staff'), lg = (old && old.rates) || {};
     return DEFAULT_RULES.map(([t, d, k]) => ({ text: t, rate: typeof lg[k] === 'number' ? lg[k] : d }));
   };
+  /* A rule covers an item when every word of the rule is found at the start of a word in the item's name ("sandwich" is ignored: Veg Grilled is a grilled sandwich). */
+  const words = t => norm(t).split(' ').filter(w => w && !/^sandw/.test(w));
   const catLabelOf = id => { const c = (typeof REAL_MENU !== 'undefined' ? REAL_MENU.cats : []).find(k => k.id === id); return c ? c.label : ''; };
   const matches = (rule, name, cat) => {
-    const words = norm(rule.text).split(' ').filter(Boolean); if (!words.length) return false;
-    const hay = norm(name + ' ' + catLabelOf(cat)).split(' ');
-    return words.every(w => hay.some(h => h.startsWith(w)));
+    const w = words(rule.text); if (!w.length) return false;
+    if (/sandw/.test(norm(rule.text)) && !/sandw/.test(norm(name + ' ' + catLabelOf(cat)))) return false;   // "Grilled Sandwich": the item must be a sandwich (by its name or its group)
+    const hay = norm(name).split(' ');
+    return w.every(x => hay.some(h => h.startsWith(x)));
   };
   const ruleRate = (outlet, itemId, itemName) => {
-    const m = Store.menuItem ? Store.menuItem(itemId) : null, n = itemName || (m && m.name) || '', cat = m && m.cat;
-    const r = rulesFor(outlet).find(x => matches(x, n, cat));
+    const m = Store.menuItem ? Store.menuItem(itemId) : null, n = itemName || (m && m.name) || '';
+    const r = rulesFor(outlet).filter(x => matches(x, n, m && m.cat)).sort((p, q) => words(q.text).length - words(p.text).length)[0];   // the most exact rule wins
     return r ? r.rate : null;
   };
+  /* The menu items a rule covers (for the owner to check). */
+  const covers = text => (Store.d.menu || []).filter(m => m.active && matches({ text }, m.name, m.cat)).map(m => m.name);
   /* The rate for one person selling one product: their own rate for it, else the rate for that kind of item, else their "other items" rate. */
   const rateOf = (outlet, name, itemId, itemName) => {
     const p = find(outlet, name);
@@ -164,12 +169,21 @@ const Commission = (() => {
     const draw = () => {
       const list = rulesFor('kitchen');
       const line = (r, i) => editing === i
-        ? `<div class="cp on" data-i="${i}"><label class="cp-in"><span>${tx('Item name')}</span><input type="text" class="cp-name" maxlength="28" value="${esc(r.text)}" placeholder="${tx('e.g. Pav Bhaji')}"><small class="muted">${tx('Type words from the menu name. Every word must be in the item name.')}</small></label><label class="rate"><span>₹</span><input type="number" class="cp-rate" inputmode="decimal" min="0" max="${Safe.LIM.rate}" step="any" value="${r.rate}" aria-label="${tx('Rate')}"></label><div class="cp-act"><button class="btn btn-small btn-green" data-cp="save">${tx('Save')}</button><button class="btn btn-small btn-ghost" data-cp="cancel">${tx('Cancel')}</button>${i >= 0 ? `<button class="linklike danger" data-cp="del">${tx('Remove')}</button>` : ''}</div></div>`
-        : `<div class="cp" data-i="${i}"><span class="cp-n">${esc(r.text)}</span><b class="cp-r">${rt(r.rate)}<small>${tx('per item')}</small></b><button class="cp-edit" data-cp="edit" aria-label="${tx('Change the item name or rate')}" title="${tx('Change the item name or rate')}">${ICON.edit}</button></div>`;
-      el.innerHTML = `<div class="cp-list">${list.map(line).join('')}${editing === -1 ? line({ text: '', rate: DEFAULT_RULES[0][1] }, -1) : ''}</div>
-        ${editing === null ? `<button class="btn btn-ghost btn-wide" data-cp="add">+ ${tx('Add item')}</button>` : ''}`;
+        ? `<div class="cp on" data-i="${i}"><label class="cp-in"><span>${tx('Item name')}</span><input type="text" class="cp-name" maxlength="28" value="${esc(r.text)}" placeholder="${tx('e.g. Pav Bhaji')}" list="cp-dl" autocomplete="off"><input type="text" hidden><small class="muted">${tx('Type words from the menu name. Every word must be in the item name.')}</small><small class="cp-live" data-live></small></label><label class="rate"><span>₹</span><input type="number" class="cp-rate" inputmode="decimal" min="0" max="${Safe.LIM.rate}" step="any" value="${r.rate}" aria-label="${tx('Rate')}"></label><div class="cp-act"><button class="btn btn-small btn-green" data-cp="save">${tx('Save')}</button><button class="btn btn-small btn-ghost" data-cp="cancel">${tx('Cancel')}</button>${i >= 0 ? `<button class="linklike danger" data-cp="del">${tx('Remove')}</button>` : ''}</div></div>`
+        : `<div class="cp" data-i="${i}"><span class="cp-n">${esc(r.text)}<small class="cp-cv">${txp(covers(r.text).length, 'Covers {n} item on the menu', 'Covers {n} items on the menu')}</small></span><b class="cp-r">${rt(r.rate)}<small>${tx('per item')}</small></b><button class="cp-edit" data-cp="edit" aria-label="${tx('Change the item name or rate')}" title="${tx('Change the item name or rate')}">${ICON.edit}</button></div>`;
+      const addBtn = `<button class="btn btn-ghost btn-wide cp-add" data-cp="add">+ ${tx('Add item')}</button>`;
+      el.innerHTML = `${editing === null ? addBtn : ''}<div class="cp-list">${editing === -1 ? line({ text: '', rate: DEFAULT_RULES[0][1] }, -1) : ''}${list.map(line).join('')}</div>
+        ${editing === null && list.length > 4 ? addBtn : ''}<datalist id="cp-dl">${[...new Set((Store.d.menu || []).filter(m => m.active).map(m => m.name))].map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+      liveHint();
       const inp = $('.cp.on .cp-name', el); if (inp) { inp.focus(); inp.select(); }
     };
+    const liveHint = () => {
+      const inp = $('.cp.on .cp-name', el), out = $('.cp.on [data-live]', el); if (!inp || !out) return;
+      const c = covers(inp.value), show = c.slice(0, 4).map(n => esc(txn(n))).join(', ');
+      out.className = 'cp-live ' + (c.length ? 'ok' : 'none');
+      out.innerHTML = c.length ? `${txp(c.length, 'Covers {n} item', 'Covers {n} items')}: ${show}${c.length > 4 ? ', …' : ''}` : (inp.value.trim() ? tx('No menu item has these words yet') : '');
+    };
+    el.oninput = e => { if (e.target.classList.contains('cp-name')) liveHint(); };
     el.onclick = e => {
       const b = e.target.closest('[data-cp]'); if (!b) return;
       const a = b.dataset.cp, row = b.closest('.cp'), i = row ? +row.dataset.i : null, list = rulesFor('kitchen');

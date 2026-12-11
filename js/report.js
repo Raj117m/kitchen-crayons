@@ -74,16 +74,11 @@ const Report = (() => {
     doc.rect(M + 80, doc.y + 2, 10, 10, C.saffron, 2); doc.text(tx('Raw materials spent'), M + 96, doc.y + 11, { size: 11, color: C.muted });
     doc.y += 24;
 
-    /* ----- best sellers + time of day ----- */
+    /* ----- best sellers ----- */
     const items = {}; S.sales.forEach(r => { const i = items[r.itemName] = items[r.itemName] || { q: 0, a: 0 }; i.q += r.qty; i.a += r.qty * r.price; });
     const top6 = Object.entries(items).sort((a, b) => b[1].q - a[1].q).slice(0, 6);
     doc.heading(tx('Best sellers'));
     if (top6.length) doc.bars(top6.map(([n, i]) => ({ l: txn(n), v: i.q, t: `${tx('{n} sold', { n: i.q })} · ${inr(i.a)}` })), { vw: 150 });
-    else doc.para(tx('No sales in this period.'), { size: 13, color: C.muted });
-
-    const slotQ = {}; SLOTS.forEach(s => slotQ[s.id] = 0); S.sales.forEach(r => slotQ[r.slot] += r.qty);
-    doc.heading(tx('When things sell'));
-    if (units) doc.bars(SLOTS.map(s => ({ l: `${s.label} (${s.hint})`, v: slotQ[s.id], t: tx('{n} sold', { n: slotQ[s.id] }) })), { lw: 190, color: '#3D8FD6' });
     else doc.para(tx('No sales in this period.'), { size: 13, color: C.muted });
 
     /* ----- commission ----- */

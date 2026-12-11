@@ -73,7 +73,7 @@ async function store(commands) {
 const one = async (cmd) => (await store([cmd]))[0];
 
 const P = 'kc:';
-const COLL = ['menu', 'sales', 'purchases', 'bills', 'staff'];
+const COLL = ['menu', 'sales', 'purchases', 'bills', 'staff', 'invoices'];
 const OUTLETS = ['swami', 'kitchen'];
 const ROLES = ['owner', ...OUTLETS];
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
@@ -131,6 +131,7 @@ function okRow(coll, r) {
     case 'staff': return typeof r.name === 'string' && r.name.length <= 30 && OUTLETS.includes(r.outlet);
     case 'sales': return OUTLETS.includes(r.outlet) && DATE_RE.test(r.date) && isNum(r.qty, 10000) && isNum(r.price, 100000) && typeof r.itemName === 'string';
     case 'purchases': return OUTLETS.includes(r.outlet) && DATE_RE.test(r.date) && isNum(r.amount, 1000000) && typeof r.name === 'string';
+    case 'invoices': return OUTLETS.includes(r.outlet) && typeof r.no === 'string' && r.no.length <= 20 && typeof r.customer === 'string' && r.customer.length <= 40 && DATE_RE.test(r.date) && isNum(r.total, 1e10) && Array.isArray(r.lines) && r.lines.length > 0 && r.lines.length <= 100;
     case 'bills': return true;
     default: return false;
   }
@@ -153,7 +154,7 @@ function visible(role, all) {
   const own = all.menu.some((m) => m.own === role);
   if (role === 'kitchen') {
     // the kitchen looks after the shared menu, so it also sees items that are switched off
-    return { menu: all.menu.filter((m) => !m.own || m.own === 'kitchen'), sales: all.sales.filter((r) => r.outlet === role), purchases: all.purchases.filter((r) => r.outlet === role), bills: [], staff: all.staff.filter((r) => r.outlet === role) };
+    return { menu: all.menu.filter((m) => !m.own || m.own === 'kitchen'), sales: all.sales.filter((r) => r.outlet === role), purchases: all.purchases.filter((r) => r.outlet === role), bills: [], staff: all.staff.filter((r) => r.outlet === role), invoices: all.invoices.filter((r) => r.outlet === role) };
   }
   return {
     menu: all.menu.filter((m) => m.active && (own ? m.own === role : !m.own && (role === 'kitchen' || m.outlet))),
@@ -161,6 +162,7 @@ function visible(role, all) {
     purchases: all.purchases.filter((r) => r.outlet === role),
     bills: [],
     staff: all.staff.filter((r) => r.outlet === role),
+    invoices: [],
   };
 }
 
@@ -185,8 +187,63 @@ async function pull(role) {
   return { ver: parseInt(res[COLL.length] || '0', 10) || 0, data: visible(role, all) };
 }
 
+
+/* ---------- Optional Google Sheet copy (a separate Sheet for the owner) ----------
+   The owner pastes the Web app address of her Google Apps Script (docs/google-sheet/) in the dashboard. It is kept here in the
+   store (never in the code), and every saved sale, raw material, invoice, commission rule and menu change is also sent to it.
+   The shared database stays the main copy: if the Sheet is slow or down, saving still works and the owner can press "Send everything now". */
+const SHEET_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,200}\/exec$/;
+const TABS = { sales: 'Sales', purchases: 'Raw materials', invoices: 'Invoices', staff: 'Commission', menu: 'Menu' };
+const HEAD = {
+  sales: ['ID', 'Date', 'Place', 'Item', 'Qty', 'Price', 'Amount', 'Sold by', 'Commission per item', 'Commission total', 'Saved at'],
+  purchases: ['ID', 'Date', 'Place', 'Item', 'Qty', 'Unit', 'Amount paid', 'Entered by', 'Saved at'],
+  invoices: ['ID', 'Invoice no', 'Date', 'Customer', 'Phone', 'Items', 'Subtotal', 'Extra charge', 'Discount', 'Total', 'Saved at'],
+  staff: ['ID', 'Place', 'Name', 'Rate per item', 'Kind'],
+  menu: ['ID', 'Name', 'Price', 'Group', 'Menu', 'Shown'],
+};
+const PLACE = { swami: 'Swamy outlet', kitchen: 'Cloud kitchen' };
+const cell = (v) => { const t = String(v == null ? '' : v).slice(0, 500); return /^[=+\-@]/.test(t) ? "'" + t : t; };   // text that starts like a formula stays plain text
+const fx = (v, i) => (i === 0 || typeof v === 'number' ? v : cell(v));
+const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const stamp = (t) => (t ? new Date(t + 19800000).toISOString().replace('T', ' ').slice(0, 16) : '');
+function sheetRow(c, r) {
+  switch (c) {
+    case 'sales': return [r.id, r.date, PLACE[r.outlet] || r.outlet, r.itemName, r.qty, r.price, money(r.qty * r.price), r.by, r.comm || 0, money(r.qty * (r.comm || 0)), stamp(r.ts)].map(fx);
+    case 'purchases': return [r.id, r.date, PLACE[r.outlet] || r.outlet, r.name, r.qty, r.unit, r.amount, r.by, stamp(r.ts)].map(fx);
+    case 'invoices': return [r.id, r.no, r.date, r.customer, r.phone || '', (r.lines || []).map((l) => `${l.qty} x ${l.name} @ ${l.price}`).join('; '), r.sub, (r.extra && r.extra.amount) || 0, r.discount || 0, r.total, stamp(r.ts)].map(fx);
+    case 'staff': { const n = String(r.name || ''); return [r.id, PLACE[r.outlet] || r.outlet, cell(n.replace(/^[@#]/, '')), r.rate || 0, n.charAt(0) === '@' ? 'Commission item (all staff)' : n.charAt(0) === '#' ? 'Person in charge' : 'Person']; }
+    case 'menu': return [r.id, cell(r.name), r.price, cell(r.cat || ''), r.own ? (PLACE[r.own] || r.own) : 'Cloud kitchen', r.active ? 'Yes' : 'No'];
+    default: return null;
+  }
+}
+async function sheetUrl() { const u = await one(['GET', P + 'sheet']); return typeof u === 'string' && SHEET_RE.test(u) ? u : ''; }
+async function sendSheet(url, tabs) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000); let ok = false, why = '';
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tabs }), signal: ctl.signal, redirect: 'follow' });
+    const txt = await res.text(); ok = res.ok && /"ok"\s*:\s*true/.test(txt); if (!ok) why = 'The Sheet did not accept it (check the Web app is set to "Anyone")';
+  } catch (e) { why = 'Could not reach the Sheet'; } finally { clearTimeout(t); }
+  try { await one(['SET', P + 'sheet_status', JSON.stringify({ t: Date.now(), ok, why })]); } catch {}
+  return { ok, why };
+}
+/* After a save: the changed rows go to the Sheet. Never lets a Sheet problem stop saving. */
+async function forwardSheet(fwd) {
+  try {
+    if (!fwd.length) return;
+    const url = await sheetUrl(); if (!url) return;
+    const tabs = {};
+    for (const f of fwd) {
+      if (!TABS[f.c]) continue;
+      const x = (tabs[f.c] = tabs[f.c] || { tab: TABS[f.c], head: HEAD[f.c], rows: [], del: [] });
+      if (f.o === 'del') x.del.push(f.id); else { const row = sheetRow(f.c, f.r); if (row) x.rows.push(row); }
+    }
+    const list = Object.values(tabs).filter((x) => x.rows.length || x.del.length);
+    if (list.length) await sendSheet(url, list);
+  } catch {}
+}
+
 async function push(role, ops) {
-  const cmds = []; let skipped = 0;
+  const cmds = []; const fwd = []; let skipped = 0;
   const ownerOnly = new Set(['menu', 'staff']);
   const existing = {};
   for (let op of ops) {
@@ -210,20 +267,20 @@ async function push(role, ops) {
     }
     if (op.o === 'add') {
       if (!okRow(op.c, op.r)) { skipped++; continue; }
-      cmds.push(['HSET', key, op.r.id, JSON.stringify(op.r)]);
+      cmds.push(['HSET', key, op.r.id, JSON.stringify(op.r)]); fwd.push({ c: op.c, o: 'add', r: op.r });
     } else if (op.o === 'del') {
       if (!ID_RE.test(String(op.id || ''))) { skipped++; continue; }
-      cmds.push(['HDEL', key, op.id]);
+      cmds.push(['HDEL', key, op.id]); fwd.push({ c: op.c, o: 'del', id: op.id });
     } else {
       if (!ID_RE.test(String(op.id || '')) || !op.p || typeof op.p !== 'object') { skipped++; continue; }
       const cur = parse(await one(['HGET', key, op.id]));
       if (!cur) { skipped++; continue; }
       const next = { ...cur, ...op.p, id: cur.id };
       if (!okRow(op.c, next)) { skipped++; continue; }
-      cmds.push(['HSET', key, op.id, JSON.stringify(next)]);
+      cmds.push(['HSET', key, op.id, JSON.stringify(next)]); fwd.push({ c: op.c, o: 'add', r: next });
     }
   }
-  if (cmds.length) { await store(cmds); await one(['INCR', P + 'ver']); }
+  if (cmds.length) { await store(cmds); await one(['INCR', P + 'ver']); await forwardSheet(fwd); }
   return { applied: cmds.length, skipped };
 }
 
@@ -269,7 +326,7 @@ export default async function handler(req, res) {
         if (!role) return out(401, { ok: false, error: 'auth' });
         if (b.a === 'pull') {
           const ver = parseInt((await one(['GET', P + 'ver'])) || '0', 10) || 0;
-          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami']))) return out(200, { ok: true, same: true, ver });
+          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami'])) && (await one(['GET', P + 'seeded_swami2']))) return out(200, { ok: true, same: true, ver });
           return out(200, { ok: true, ...(await pull(role)) });
         }
         if (b.a === 'push') {
@@ -282,6 +339,30 @@ export default async function handler(req, res) {
           if (!ROLES.includes(b.role) || !/^\d{4,8}$/.test(String(b.pin || ''))) return out(400, { ok: false, error: 'bad pin' });
           await setPin(b.role, b.pin);
           return out(200, { ok: true });
+        }
+        if (b.a === 'setsheet') {
+          if (role !== 'owner') return out(403, { ok: false, error: 'owner only' });
+          const u = String(b.url || '').trim();
+          if (!u) { await one(['DEL', P + 'sheet']); await one(['DEL', P + 'sheet_status']); return out(200, { ok: true, set: false }); }
+          if (!SHEET_RE.test(u)) return out(400, { ok: false, error: 'bad url' });
+          await one(['SET', P + 'sheet', u]);
+          const r = await sendSheet(u, []);   // a hello: the script answers ok
+          return out(200, { ok: true, set: true, reached: r.ok, why: r.why });
+        }
+        if (b.a === 'sheetstatus') {
+          if (role !== 'owner') return out(403, { ok: false, error: 'owner only' });
+          const st = parse(await one(['GET', P + 'sheet_status']));
+          return out(200, { ok: true, set: !!(await sheetUrl()), status: st });
+        }
+        if (b.a === 'sheetsync') {
+          if (role !== 'owner') return out(403, { ok: false, error: 'owner only' });
+          const url = await sheetUrl(); if (!url) return out(400, { ok: false, error: 'no sheet' });
+          const c = String(b.c || ''); if (!TABS[c]) return out(400, { ok: false, error: 'bad tab' });
+          const from = Math.max(0, parseInt(b.from, 10) || 0), STEP = 250;
+          const rows = hashToRows(await one(['HGETALL', P + c])).sort((x, y) => String(x.id).localeCompare(String(y.id)));
+          const part = rows.slice(from, from + STEP).map((r) => sheetRow(c, r)).filter(Boolean);
+          const r = part.length || from === 0 ? await sendSheet(url, [{ tab: TABS[c], head: HEAD[c], rows: part, del: [] }]) : { ok: true };
+          return out(200, { ok: r.ok, why: r.why || '', total: rows.length, next: from + STEP < rows.length ? from + STEP : -1 });
         }
         return out(400, { ok: false, error: 'unknown' });
       }
