@@ -8,7 +8,7 @@ function renderWorker(root, outletId) {
   const O = Store.outlet(outletId), isKitchen = outletId === 'kitchen';
   const lastName = () => localStorage.getItem('kod.name') || '';
   const st = {
-    saleDate: today(), saleSlot: currentSlot(), qty: {},
+    saleDate: today(), qty: {},
     buyDate: today(), rows: [], bill: null,
   };
   const units = ['kg', 'g', 'L', 'pkt', 'pcs', 'dozen'];
@@ -25,12 +25,12 @@ function renderWorker(root, outletId) {
   <div class="w-grid">
   <section class="sec" id="c-sales">
     ${H(1, 'What was sold')}
+    ${isKitchen ? '' : '<div id="w-lead"></div>'}
     <label class="lbl">${tx('Your name')}
       <input id="w-name" type="text" autocomplete="off" placeholder="${tx('Type your name')}" maxlength="30" value="${esc(lastName())}">
     </label>
     <p class="hint">${tx('Forgot to enter sales on an earlier day? Pick that day below, then enter what was sold.')}</p>
     <div class="lbl">${tx('Which day?')}</div><div class="chips" id="s-dates"></div>
-    <div class="lbl">${tx('Which part of the day?')}</div><div class="chips" id="s-slots"></div>
     <div id="s-flag"></div>
     <div class="mm-search"><input type="search" id="s-q" placeholder="${tx('Search an item (e.g. paneer)')}" autocomplete="off"></div>
     <div id="s-sel"></div>
@@ -115,7 +115,32 @@ function renderWorker(root, outletId) {
 
   /* ---------- header + name ---------- */
   $('#w-today', root).textContent = tx('Today is {d}', { d: fmtDay(today()) });
+  /* The person who handles this outlet (Pooja at Swamy). Shown to staff; the owner or the outlet can change it. Kept as a hidden row named "#<name>". */
+  const LEAD = 'lead_' + outletId, leadRow = () => (Store.d.staff || []).find(x => x.id === LEAD);
+  const leadName = () => { const r = leadRow(); return r ? r.name.slice(1) : (outletId === 'swami' ? 'Pooja' : ''); };
+  const leadEl = $('#w-lead', root);
+  function drawLead(editing) {
+    if (!leadEl) return;
+    leadEl.innerHTML = editing
+      ? `<div class="lead-card on"><label class="cp-in"><span>${tx('Handled by')}</span><input type="text" id="lead-in" maxlength="28" value="${esc(leadName())}" placeholder="${tx('Name of the person in charge')}"></label><div class="cp-act"><button class="btn btn-small btn-green" data-ld="save">${tx('Save')}</button><button class="btn btn-small btn-ghost" data-ld="cancel">${tx('Cancel')}</button></div></div>`
+      : `<div class="lead-card"><span class="lead-i" aria-hidden="true">${ICON.person || ''}</span><span class="lead-t"><small>${tx('Handled by')}</small><b>${leadName() ? esc(leadName()) : tx('Add the name')}</b></span><button class="cp-edit" data-ld="edit" aria-label="${tx('Change the name')}" title="${tx('Change the name')}">${ICON.edit}</button></div>`;
+    if (editing) { const i = $('#lead-in', leadEl); i.focus(); i.select(); }
+  }
+  if (leadEl) leadEl.onclick = e => {
+    const b = e.target.closest('[data-ld]'); if (!b) return;
+    if (b.dataset.ld === 'edit') drawLead(true);
+    else if (b.dataset.ld === 'cancel') drawLead(false);
+    else {
+      const n = Safe.text($('#lead-in', leadEl).value, 28);
+      if (!n) { toast(tx('Please type the name'), 'err'); return; }
+      if (leadRow()) Store.remove('staff', LEAD, 'worker');
+      Store.add('staff', { id: LEAD, outlet: outletId, name: '#' + n, rate: 0, rates: {} }, 'worker');
+      if (!localStorage.getItem('kod.name')) nameEl.value = n;
+      drawLead(false); toast(tx('Saved'));
+    }
+  };
   const nameEl = $('#w-name', root);
+  if (leadEl) { drawLead(false); if (!nameEl.value) nameEl.value = leadName(); }
   const needName = () => {
     const n = Safe.text(nameEl.value, Safe.LIM.person);
     if (!n) { toast(tx('Please type your name first'), 'err'); nameEl.focus(); return null; }
@@ -123,18 +148,14 @@ function renderWorker(root, outletId) {
   };
 
   /* ---------- 1. sales: search, then tap a group, then tap + ---------- */
-  const slotsEl = $('#s-slots', root), itemsEl = $('#s-items', root), selEl = $('#s-sel', root);
-  function drawSlots() {
-    slotsEl.innerHTML = SLOTS.map(s => `<button class="chip${st.saleSlot === s.id ? ' on' : ''}" data-s="${s.id}">${s.label}<small>${s.hint}</small></button>`).join('');
-  }
-  slotsEl.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { st.saleSlot = b.dataset.s; drawSlots(); } };
+  const itemsEl = $('#s-items', root), selEl = $('#s-sel', root);
+  const showPrice = APP_MODE === 'owner';   // prices are for the owner; staff only see the name and type the number sold
 
   const row = m => `
       <div class="item-row" data-id="${m.id}">
         <img src="${MenuArt.src(m)}" alt="" loading="lazy" decoding="async">
-        <div class="ir-name">${esc(txn(m.name))}<small>${tx('{p} each', { p: inr(m.price) })}</small></div>
-        <div class="stepper"><button data-d="-1" aria-label="${tx('One less {name}', { name: esc(txn(m.name)) })}">−</button>
-          <input type="number" inputmode="numeric" min="0" max="10000" value="${st.qty[m.id] || 0}" aria-label="${tx('{name} sold', { name: esc(txn(m.name)) })}"><button data-d="1" aria-label="${tx('One more {name}', { name: esc(txn(m.name)) })}">+</button></div>
+        <div class="ir-name">${esc(txn(m.name))}${showPrice ? `<small>${tx('{p} each', { p: inr(m.price) })}</small>` : ''}</div>
+        <div class="stepper qty-only"><input type="number" inputmode="numeric" min="0" max="10000" placeholder="0" value="${st.qty[m.id] || ''}" aria-label="${tx('{name} sold', { name: esc(txn(m.name)) })}"></div>
       </div>`;
   function drawSaleRows() {
     const items = Store.itemsFor(outletId);
@@ -150,18 +171,12 @@ function renderWorker(root, outletId) {
     const items = Store.itemsFor(outletId);
     let units = 0, amt = 0;
     items.forEach(m => { const q = st.qty[m.id] || 0; units += q; amt += q * m.price; });
-    $('#s-total', root).innerHTML = units ? `<span>${txp(units, '{n} item', '{n} items')}</span><b>${inr(amt)}</b>` : `<span class="muted">${tx('Nothing entered yet')}</span>`;
+    $('#s-total', root).innerHTML = units ? `<span>${txp(units, '{n} item', '{n} items')}</span>${showPrice ? `<b>${inr(amt)}</b>` : ''}` : `<span class="muted">${tx('Nothing entered yet')}</span>`;
     drawSel();
   }
   let qt = 0;
   $('#s-q', root).oninput = e => { clearTimeout(qt); qt = setTimeout(() => { open.q = e.target.value.trim(); drawSaleRows(); }, 160); };
-  selEl.onclick = e => { const b = e.target.closest('[data-un]'); if (!b) return; delete st.qty[b.dataset.un]; const inp = $(`.item-row[data-id="${b.dataset.un}"] input`, itemsEl); if (inp) inp.value = 0; updSaleTotal(); };
-  itemsEl.onclick = e => {
-    const b = e.target.closest('[data-d]'); if (!b) return;
-    const r = b.closest('.item-row'), id = r.dataset.id;
-    st.qty[id] = Math.min(Safe.LIM.qty, Math.max(0, (st.qty[id] || 0) + Number(b.dataset.d)));
-    $('input', r).value = st.qty[id]; updSaleTotal();
-  };
+  selEl.onclick = e => { const b = e.target.closest('[data-un]'); if (!b) return; delete st.qty[b.dataset.un]; const inp = $(`.item-row[data-id="${b.dataset.un}"] input`, itemsEl); if (inp) inp.value = ''; updSaleTotal(); };
   itemsEl.oninput = e => {
     if (e.target.tagName !== 'INPUT') return;
     const q = Math.min(Safe.LIM.qty, Math.max(0, Math.floor(num(e.target.value))));
@@ -174,7 +189,7 @@ function renderWorker(root, outletId) {
     if (!rows.length) { el.innerHTML = `<p class="muted small">${tx('Nothing saved yet for {d}.', { d: fmtDay(st.saleDate) })}</p>`; return; }
     const by = {}; rows.forEach(r => { (by[r.itemName] = by[r.itemName] || { q: 0, a: 0 }); by[r.itemName].q += r.qty; by[r.itemName].a += r.qty * r.price; });
     const tot = rows.reduce((a, r) => a + r.qty * r.price, 0);
-    el.innerHTML = `<div class="saved"><b>${tx('Already saved for {d}:', { d: fmtDay(st.saleDate) })}</b> ${Object.entries(by).map(([n, v]) => `${esc(txn(n))} ×${v.q}`).join(', ')} <b>= ${inr(tot)}</b></div>`;
+    el.innerHTML = `<div class="saved"><b>${tx('Already saved for {d}:', { d: fmtDay(st.saleDate) })}</b> ${Object.entries(by).map(([n, v]) => `${esc(txn(n))} ×${v.q}`).join(', ')} ${showPrice ? `<b>= ${inr(tot)}</b>` : ''}</div>`;
   }
   dateChips($('#s-dates', root), () => st.saleDate, v => { st.saleDate = v; }, () => { $('#s-flag', root).innerHTML = lateFlag(st.saleDate); drawSaleSaved(); });
   $('#b-sales', root).onclick = () => {
@@ -182,7 +197,7 @@ function renderWorker(root, outletId) {
     const items = Store.itemsFor(outletId).filter(m => (st.qty[m.id] || 0) > 0);
     if (!items.length) { toast(tx('Enter at least one item sold'), 'err'); return; }
     const ts = Date.now();   // each sale keeps the rate it was made at, so a later rate change never rewrites old pay
-    Store.addMany('sales', items.map(m => ({ outlet: outletId, date: st.saleDate, slot: st.saleSlot, itemId: m.id, itemName: m.name, qty: st.qty[m.id], price: m.price, by: name, comm: Commission.rateOf(outletId, name, m.id), ts })), 'worker');
+    Store.addMany('sales', items.map(m => ({ outlet: outletId, date: st.saleDate, slot: currentSlot(), itemId: m.id, itemName: m.name, qty: st.qty[m.id], price: m.price, by: name, comm: Commission.rateOf(outletId, name, m.id), ts })), 'worker');
     st.qty = {}; drawSaleRows(); drawSaleSaved();
     toast(tx('Sales saved for {d}', { d: fmtDay(st.saleDate) }));
   };
@@ -260,7 +275,7 @@ function renderWorker(root, outletId) {
   if (isKitchen) cleanups.push(InvoiceUI.render($('#inv-root', root)));
 
   /* ---------- first paint + live updates ---------- */
-  drawSlots(); drawSaleRows(); drawSaleSaved(); drawBuyRows();
+  drawSaleRows(); drawSaleSaved(); drawBuyRows();
   cleanups.push(Store.on(src => {
     // Menu or data changed somewhere else: refresh the bits that depend on it (qty already typed is kept in `st`).
     if (src === 'sync' && !Store.changed.has('menu') && !Store.changed.has('sales')) return;

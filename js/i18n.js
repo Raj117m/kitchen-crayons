@@ -657,6 +657,14 @@ const I18N = (() => {
     'From gallery': 'गैलरी से चुनें',
     'Add an item by hand': 'हाथ से आइटम जोड़ें',
     'Type words from the menu name. Every word must be in the item name.': 'मेन्यू के नाम से शब्द लिखें। हर शब्द आइटम के नाम में होना चाहिए।',
+    'Tap your place, enter your PIN, and add what was sold and what was bought.': 'अपनी जगह पर टैप करें, पिन डालें और बताएँ क्या बिका और क्या खरीदा।',
+    'Handled by': 'संभालने वाली',
+    'Name of the person in charge': 'ज़िम्मेदार व्यक्ति का नाम',
+    'Add the name': 'नाम जोड़ें',
+    'Change the name': 'नाम बदलें',
+    'Please type the name': 'कृपया नाम लिखें',
+    'Tawa Pulao': 'तवा पुलाव',
+    'Places': 'जगहें',
   };
 
   /* Sample dish and raw-material names. Names people type themselves are shown as typed. */

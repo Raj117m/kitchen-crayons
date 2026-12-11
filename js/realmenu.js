@@ -1,6 +1,6 @@
 /* The real Kitchen Crayons menu: written by tools/build_menu.py from the menu card photos and the PDF booklet. Do not edit by hand. */
 const REAL_MENU = {
-  cats: [{"id": "wraps", "label": "Tortilla Wraps"}, {"id": "main", "label": "Indian Main Course"}, {"id": "chaat", "label": "Indian Snacks and Chaats"}, {"id": "mini", "label": "Mini Meals"}, {"id": "rice", "label": "Indian Rice Preparations"}, {"id": "pasta", "label": "Pasta Delight"}, {"id": "franky", "label": "Franky Rolls"}, {"id": "sides", "label": "Sides, Snacks and Desserts"}, {"id": "dry", "label": "Dry Snacks (pre-orders, per kg)"}, {"id": "oriental", "label": "Oriental Flavours"}, {"id": "bread", "label": "Sandwiches (Between the Breads)"}, {"id": "snacks", "label": "Snacks"}, {"id": "maggi", "label": "Maggi"}, {"id": "burgers", "label": "Burgers"}, {"id": "meals", "label": "Filling Meals"}, {"id": "pastas", "label": "Pastas"}, {"id": "bowls", "label": "Healthy Bowls and Salads"}, {"id": "tea", "label": "Hot Teas and Chocolate"}, {"id": "hotcoffee", "label": "Hot Coffees"}, {"id": "cold", "label": "Iced Coffees"}, {"id": "coolers", "label": "Coolers and Shakes"}, {"id": "matcha", "label": "Matcha, Ube and Turmeric"}, {"id": "swg", "label": "Grilled Sandwiches"}, {"id": "sws", "label": "Sandwiches"}, {"id": "swp", "label": "Pav Bhaji"}],
+  cats: [{"id": "wraps", "label": "Tortilla Wraps"}, {"id": "main", "label": "Indian Main Course"}, {"id": "chaat", "label": "Indian Snacks and Chaats"}, {"id": "mini", "label": "Mini Meals"}, {"id": "rice", "label": "Indian Rice Preparations"}, {"id": "pasta", "label": "Pasta Delight"}, {"id": "franky", "label": "Franky Rolls"}, {"id": "sides", "label": "Sides, Snacks and Desserts"}, {"id": "dry", "label": "Dry Snacks (pre-orders, per kg)"}, {"id": "oriental", "label": "Oriental Flavours"}, {"id": "bread", "label": "Sandwiches (Between the Breads)"}, {"id": "snacks", "label": "Snacks"}, {"id": "maggi", "label": "Maggi"}, {"id": "burgers", "label": "Burgers"}, {"id": "meals", "label": "Filling Meals"}, {"id": "pastas", "label": "Pastas"}, {"id": "bowls", "label": "Healthy Bowls and Salads"}, {"id": "tea", "label": "Hot Teas and Chocolate"}, {"id": "hotcoffee", "label": "Hot Coffees"}, {"id": "cold", "label": "Iced Coffees"}, {"id": "coolers", "label": "Coolers and Shakes"}, {"id": "matcha", "label": "Matcha, Ube and Turmeric"}, {"id": "swg", "label": "Grilled Sandwiches"}, {"id": "sws", "label": "Sandwiches"}, {"id": "swp", "label": "Pav Bhaji"}, {"id": "swu", "label": "Tawa Pulao"}],
   items: [
     ["k001", "Masala Tortilla", 100, "wraps", "paneer-roll"],
     ["k002", "Masala Tortilla (with cheese)", 120, "wraps", "paneer-roll"],
@@ -375,6 +375,16 @@ const REAL_MENU = {
     ["s015", "Jain Pav Bhaji", 165, "swp", "pav-bhaji"],
     ["s016", "Swamy Special Pav Bhaji", 190, "swp", "pav-bhaji"],
     ["s017", "Masala Pav", 120, "swp", "pav-bhaji"],
-    ["s018", "Cheese Masala Pav", 170, "swp", "pav-bhaji"]
+    ["s018", "Cheese Masala Pav", 170, "swp", "pav-bhaji"],
+    ["s019", "Paneer Tikka Grilled", 140, "swg", "sandwich"],
+    ["s020", "Paneer Cheese Chilli Grilled", 170, "swg", "sandwich"],
+    ["s021", "Cheese Chilli Grilled", 130, "swg", "sandwich"],
+    ["s022", "Mix Veg Grilled", 100, "swg", "sandwich"],
+    ["s023", "Masala Grilled", 90, "swg", "sandwich"],
+    ["s024", "Classic Cheese Grilled", 110, "swg", "sandwich"],
+    ["s025", "Tawa Pulao", 170, "swu", "cat-plate"],
+    ["s026", "Cheese Tawa Pulao", 190, "swu", "cat-plate"],
+    ["s027", "Paneer Tawa Pulao", 200, "swu", "cat-plate"],
+    ["s028", "Extra Butter Pav", 25, "swp", "pav-bhaji"]
   ]
 };

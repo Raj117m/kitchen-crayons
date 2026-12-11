@@ -164,13 +164,17 @@ function visible(role, all) {
   };
 }
 
-/* The Swamy outlet's own menu, written once (so removing it later sticks). */
+/* The Swamy outlet's own menu, written in two one-time steps (the first 18 items, then the later ones), so a removed item stays removed. */
 async function seedSwamy() {
-  if (await one(['GET', P + 'seeded_swami'])) return;
-  if (!(await one(['SET', P + 'seeded_swami', '1', 'NX']))) return;
-  const cmd = ['HSET', P + 'menu'];
-  (MENU_SEED.swamy || []).forEach((m) => { cmd.push(m.id, JSON.stringify({ ...m, nameHi: '', img: null, own: 'swami', active: true, demo: true, outlet: true })); });
-  if (cmd.length > 2) { await one(cmd); await one(['INCR', P + 'ver']); }
+  const steps = [['seeded_swami', (n) => n <= 18], ['seeded_swami2', (n) => n > 18]];
+  const done = await store(steps.map(([k]) => ['GET', P + k]));
+  for (let i = 0; i < steps.length; i++) {
+    if (done[i]) continue;
+    if (!(await one(['SET', P + steps[i][0], '1', 'NX']))) continue;
+    const cmd = ['HSET', P + 'menu'];
+    (MENU_SEED.swamy || []).filter((m) => steps[i][1](parseInt(String(m.id).slice(1), 10) || 0)).forEach((m) => { cmd.push(m.id, JSON.stringify({ ...m, nameHi: '', img: null, own: 'swami', active: true, demo: true, outlet: true })); });
+    if (cmd.length > 2) { await one(cmd); await one(['INCR', P + 'ver']); }
+  }
 }
 
 async function pull(role) {
@@ -185,7 +189,7 @@ async function push(role, ops) {
   const cmds = []; let skipped = 0;
   const ownerOnly = new Set(['menu', 'staff']);
   const existing = {};
-  for (const op of ops) {
+  for (let op of ops) {
     if (!op || !COLL.includes(op.c) || !['add', 'upd', 'del'].includes(op.o)) { skipped++; continue; }
     const key = P + op.c;
     if (role !== 'owner') {
@@ -196,6 +200,9 @@ async function push(role, ops) {
           const cur = parse(await one(['HGET', key, String(op.id || '')]));
           if (!cur || (cur.own && cur.own !== 'kitchen') || (op.p && 'own' in op.p)) { skipped++; continue; }
         }
+      } else if (op.c === 'staff' && op.o === 'add' && op.r && op.r.id === 'lead_' + role && op.r.outlet === role && typeof op.r.name === 'string' && op.r.name.charAt(0) === '#') {
+        // an outlet may change who is in charge of it (one hidden row, nothing else in the staff list)
+        op = { c: 'staff', o: 'add', r: { id: op.r.id, outlet: role, name: op.r.name.slice(0, 30), rate: 0, rates: {} } };
       } else if (ownerOnly.has(op.c) || op.o !== 'add' || (op.c !== 'bills' && op.r && op.r.outlet !== role)) {
         // an outlet may only add its own sales, raw materials and bill pictures
         skipped++; continue;

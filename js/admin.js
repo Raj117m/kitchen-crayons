@@ -23,12 +23,12 @@ function renderAdmin(root, tab) {
     <div class="a-brand"><i>KC</i><span>${tx('Kitchen Crayons')}</span></div>
     <nav class="a-nav" aria-label="${tx('Owner sections')}">${TABS.map(link).join('')}</nav>
     <div class="grow"></div>
-    <a class="side-link" href="#/outlet">${tx('Open Swamy screen')}</a><a class="side-link" href="#/kitchen">${tx('Open Cloud kitchen screen')}</a>
     <button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button>
    </aside>
    <div class="a-wrap">
     <header class="a-top"><div class="a-top-in">
      <div class="a-row"><h1>${tx(TITLES[tab])}</h1>${SYNC_ON ? '' : `<span class="demo-tag">${tx('Demo data')}</span>`}<button class="lock-btn" data-lock title="${tx('Lock the dashboard now')}">${tx('Lock')}</button></div>
+     <nav class="a-places" aria-label="${tx('Places')}"><a class="pl on" href="#/admin" aria-current="page">${tx('Owner dashboard')}</a><a class="pl" href="#/kitchen">${tx('Cloud kitchen')}</a><a class="pl" href="#/outlet">${tx('Swamy outlet')}</a></nav>
     </div></header>
     <div class="a-main" id="a-body"></div>
     <div class="a-main" id="a-pin" hidden></div>

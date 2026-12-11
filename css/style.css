@@ -682,3 +682,22 @@ button,a,input,select,label,summary{touch-action:manipulation}
 .rec-bill img{width:100%;height:100%;object-fit:cover}
 .lightbox{position:fixed;inset:0;z-index:200;background:rgba(10,16,30,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out}
 .lightbox img{max-width:100%;max-height:92vh;border-radius:12px;background:#fff}
+
+/* v35: owner place buttons, staff number boxes, outlet in-charge card */
+.a-places{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px}
+.a-places .pl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.8);color:var(--ink);font-weight:600;font-size:.92rem;text-decoration:none;transition:background .12s,transform .1s var(--ease)}
+.a-places .pl:hover{background:#fff;transform:translateY(-1px)}
+.a-places .pl.on{background:var(--primary-t);border-color:var(--primary);color:var(--primary-d)}
+.stepper.qty-only{padding:2px}
+.stepper.qty-only input{width:84px;min-height:46px;font-size:1.2rem}
+.stepper.qty-only input::placeholder{color:var(--muted);opacity:.55;font-weight:500}
+.lead-card{display:flex;align-items:center;gap:12px;padding:10px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.7)}
+.lead-card.on{flex-wrap:wrap}
+.lead-i{width:38px;height:38px;border-radius:50%;background:var(--primary-t);color:var(--primary-d);display:grid;place-items:center;flex:none}
+.lead-i svg{width:20px;height:20px}
+.lead-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.lead-t small{color:var(--muted);font-size:.78rem}.lead-t b{font-size:1.08rem;overflow-wrap:anywhere}
+.lead-card .cp-in{flex:1 1 180px;display:flex;flex-direction:column;gap:4px;margin:0}
+.lead-card .cp-in span{font-size:.8rem;color:var(--muted)}
+.lead-card .cp-in input{width:100%;min-height:44px}
+@media(max-width:560px){.a-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.a-places .pl{justify-content:center;text-align:center;padding:4px 6px;font-size:.82rem;line-height:1.15}}

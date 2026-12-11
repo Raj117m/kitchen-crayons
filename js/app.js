@@ -9,6 +9,8 @@ function route(instant) {
   /* the staff app has no owner screens at all; the owner app opens on the dashboard */
   if (APP_MODE === 'staff' && page === 'admin') { location.replace('#/'); return; }
   if (APP_MODE === 'owner' && page === 'home') { location.replace('#/admin'); return; }
+  /* the Cloud kitchen is for the owner only: the staff link has no way in, even by typing the address */
+  if (APP_MODE === 'staff' && page === 'kitchen') { location.replace('#/'); return; }
   if (!['home', 'outlet', 'kitchen', 'admin'].includes(page)) { location.replace(APP_MODE === 'owner' ? '#/admin' : '#/'); return; }
   /* moving between owner tabs: no pixel cover, the content slides sideways instead (up and down on a laptop) */
   const tabMove = _lastPage === 'admin' && page === 'admin' && Lock.isOpen();
@@ -40,12 +42,11 @@ function renderHome(app) {
     <div class="home-hero">
       <div class="label">${esc(tx('Kitchen Crayons'))}</div>
       <h1>${tx('Every rupee, from the cart to the <em>kitchen</em>.')}</h1>
-      <p class="lead">${tx('Pick your place, enter your PIN, and add what was sold and what was bought.')}</p>
+      <p class="lead">${tx('Tap your place, enter your PIN, and add what was sold and what was bought.')}</p>
       <div class="sticks" aria-hidden="true"><img src="assets/photos/pav-bhaji.webp" alt=""><img src="assets/photos/masala-dosa.webp" alt=""><img src="assets/photos/masala-chai.webp" alt=""></div>
     </div>
     <nav class="h-cards" aria-label="${tx('Screens')}">
       <a class="h-card" href="#/outlet"><img src="assets/photos/hero-outlet.webp" alt=""><span><span class="who">${tx('For cart staff')}</span><b>${tx('Swamy outlet')}</b><small>${tx("Enter today's sales, add what was bought")}</small></span><span class="go" aria-hidden="true">→</span></a>
-      <a class="h-card" href="#/kitchen"><img src="assets/photos/hero-kitchen.webp" alt=""><span><span class="who">${tx('For kitchen staff')}</span><b>${tx('Cloud kitchen')}</b><small>${tx('The same steps, plus the menu and invoices')}</small></span><span class="go" aria-hidden="true">→</span></a>
     </nav>
     <section class="how" id="how">
       <h2>${tx('How it works')}</h2>

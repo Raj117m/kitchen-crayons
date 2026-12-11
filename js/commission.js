@@ -13,15 +13,14 @@ const Commission = (() => {
   /* Commission per kind of item, for everyone (the owner sets the item name and the rupees; the first version had Rs 4 for three kinds).
      Kept as hidden rows named "@<item name>", one set per place, so every phone can work out the commission when a sale is saved.
      An item matches a rule when every word of the rule is found in the item's name or its group name (Pulav = Pulao). */
-  const DEFAULT_RULES = [['Pav Bhaji', 4], ['Tawa Pulao', 4], ['Grilled Sandwiches', 4]];
-  const LEGACY = ['g_pavbhaji', 'g_pulao', 'g_grilled'];
-  const isRule = s => typeof s.name === 'string' && (s.name === 'All staff' || s.name.charAt(0) === '@');
+  const DEFAULT_RULES = [['Pav Bhaji', 4, 'g_pavbhaji'], ['Extra Butter Pav', 4], ['Paneer Tikka Grilled', 4, 'g_grilled'], ['Paneer Cheese Chilli Grilled', 4, 'g_grilled'], ['Cheese Chilli Grilled', 4, 'g_grilled'], ['Mix Veg Grilled', 4, 'g_grilled'], ['Masala Grilled', 4, 'g_grilled'], ['Classic Cheese Grilled', 4, 'g_grilled'], ['Tawa Pulao', 4, 'g_pulao']];
+  const isRule = s => typeof s.name === 'string' && (s.name === 'All staff' || s.name.charAt(0) === '@' || s.name.charAt(0) === '#');   // '#' = the person in charge of an outlet (js/app.js)
   const norm = t => String(t || '').toLowerCase().replace(/pulav/g, 'pulao').replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
   const rulesFor = outlet => {
     const rows = (Store.d.staff || []).filter(x => x.outlet === outlet && x.name.charAt(0) === '@');
     if (rows.length) return rows.filter(x => x.name.length > 1).map(x => ({ text: x.name.slice(1), rate: x.rate })).sort((p, q) => p.text.localeCompare(q.text));
     const old = (Store.d.staff || []).find(x => x.outlet === outlet && x.name === 'All staff'), lg = (old && old.rates) || {};
-    return DEFAULT_RULES.map(([t, d], i) => ({ text: t, rate: typeof lg[LEGACY[i]] === 'number' ? lg[LEGACY[i]] : d }));
+    return DEFAULT_RULES.map(([t, d, k]) => ({ text: t, rate: typeof lg[k] === 'number' ? lg[k] : d }));
   };
   const catLabelOf = id => { const c = (typeof REAL_MENU !== 'undefined' ? REAL_MENU.cats : []).find(k => k.id === id); return c ? c.label : ''; };
   const matches = (rule, name, cat) => {
@@ -118,7 +117,7 @@ const Commission = (() => {
       qt = setTimeout(() => { const st = prodState[card.dataset.id] = prodState[card.dataset.id] || { set: new Set(), q: '' }; st.q = e.target.value.trim(); fillProds(card); }, 200);
     });
     const rate = v => { const r = Safe.amount(v, Safe.LIM.rate); if (r === null || r === 'big') { toast(tx('Rate must be a number from 0 to {n}', { n: Safe.LIM.rate }), 'err'); return null; } return r; };
-    const clash = (outlet, name, skipId) => name.charAt(0) === '@' || name === 'All staff' || (Store.d.staff || []).some(s => s.id !== skipId && s.outlet === outlet && same(s.name, name));
+    const clash = (outlet, name, skipId) => name.charAt(0) === '@' || name.charAt(0) === '#' || name === 'All staff' || (Store.d.staff || []).some(s => s.id !== skipId && s.outlet === outlet && same(s.name, name));
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.save) {
@@ -157,7 +156,7 @@ const Commission = (() => {
     let editing = null;                       // index of the line being changed, or -1 for a new one
     const save = list => {
       Store.OUTLETS.forEach(o => {
-        (Store.d.staff || []).filter(x => x.outlet === o.id && isRule(x)).forEach(x => Store.remove('staff', x.id, 'admin'));
+        (Store.d.staff || []).filter(x => x.outlet === o.id && isRule(x) && x.name.charAt(0) !== '#').forEach(x => Store.remove('staff', x.id, 'admin'));
         (list.length ? list : [{ text: '', rate: 0 }]).forEach(r => Store.add('staff', { outlet: o.id, name: '@' + r.text, rate: r.rate, rates: {} }, 'admin'));
       });
       editing = null; draw(); if (onChange) onChange();
