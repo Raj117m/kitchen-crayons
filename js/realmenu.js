@@ -388,6 +388,7 @@ const REAL_MENU = {
     ["s027", "Paneer Tawa Pulao", 200, "swu", "cat-plate"],
     ["s028", "Extra Butter Pav", 25, "swp", "pav-bhaji"],
     ["s029", "Veg Toast", 60, "sws", "sandwich"],
-    ["s030", "Veg Sandwich", 60, "sws", "sandwich"]
+    ["s030", "Veg Sandwich", 60, "sws", "sandwich"],
+    ["s031", "Veg Cheese Toast", 80, "sws", "sandwich"]
   ]
 };

@@ -168,7 +168,7 @@ function visible(role, all) {
 
 /* The Swamy outlet's own menu, written in two one-time steps (the first 18 items, then the later ones), so a removed item stays removed. */
 async function seedSwamy() {
-  const steps = [['seeded_swami', (n) => n <= 18], ['seeded_swami2', (n) => n > 18 && n <= 28], ['seeded_swami3', (n) => n > 28]];
+  const steps = [['seeded_swami', (n) => n <= 18], ['seeded_swami2', (n) => n > 18 && n <= 28], ['seeded_swami3', (n) => n > 28 && n <= 30], ['seeded_swami4', (n) => n > 30]];
   const done = await store(steps.map(([k]) => ['GET', P + k]));
   for (let i = 0; i < steps.length; i++) {
     if (done[i]) continue;
@@ -354,7 +354,7 @@ export default async function handler(req, res) {
         if (!role) return out(401, { ok: false, error: 'auth' });
         if (b.a === 'pull') {
           const ver = parseInt((await one(['GET', P + 'ver'])) || '0', 10) || 0;
-          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami'])) && (await one(['GET', P + 'seeded_swami2'])) && (await one(['GET', P + 'seeded_swami3'])) && (await one(['GET', P + 'seeded_kitchen2']))) return out(200, { ok: true, same: true, ver });
+          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami'])) && (await one(['GET', P + 'seeded_swami2'])) && (await one(['GET', P + 'seeded_swami3'])) && (await one(['GET', P + 'seeded_swami4'])) && (await one(['GET', P + 'seeded_kitchen2']))) return out(200, { ok: true, same: true, ver });
           return out(200, { ok: true, ...(await pull(role)) });
         }
         if (b.a === 'push') {
