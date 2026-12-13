@@ -31,6 +31,11 @@ const Store = (() => {
     data = ok.data; if (!data.invoices) data.invoices = [];
     if (!SYNC_ON && !localStorage.getItem('kod.sw1')) { if (!data.menu.some(m => m.own === 'swami')) data.menu.push(...Seed.swamyMenu()); localStorage.setItem('kod.sw1', '1'); persist(); }
     if (!SYNC_ON && !localStorage.getItem('kod.sw2')) { const have = new Set(data.menu.map(m => m.id)); Seed.swamyMenu().forEach(m => { if (!have.has(m.id)) data.menu.push(m); }); localStorage.setItem('kod.sw2', '1'); persist(); }
+    if (!SYNC_ON && !localStorage.getItem('kod.sw3')) {
+      const have = new Set(data.menu.map(m => m.id)); Seed.swamyMenu().forEach(m => { if (!have.has(m.id)) data.menu.push(m); });
+      if (data.menu.some(m => m.demo && !m.own)) Seed.menu().filter(m => !m.own && (parseInt(String(m.id).slice(1), 10) || 0) > 353 && !have.has(m.id)).forEach(m => data.menu.push(m));
+      localStorage.setItem('kod.sw3', '1'); persist();
+    }
     if (!data.staff) { data.staff = SYNC_ON ? [] : Seed.staff(); persist(); }   // data saved before commissions existed
     if (ok.dropped) { persist(); setTimeout(() => toast(txp(ok.dropped, '{n} damaged entry was skipped', '{n} damaged entries were skipped'), 'err'), 400); }
   }

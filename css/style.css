@@ -561,6 +561,9 @@ button,a,input,select,label,summary{touch-action:manipulation}
 .rec .x{min-width:0;height:36px;font-size:.74rem;padding:0 10px}
 .rec-none{padding:14px 4px}
 #p-leaks{scroll-margin-top:84px}
+.mm-find .btn-add{min-height:52px;font-weight:800}
+.mi-where{margin:0 0 4px;font-size:.84rem;color:var(--muted)}.mi-where b{color:var(--ink)}
+@media(max-width:480px){.mm-find{flex-wrap:wrap}.mm-find input[type=search]{flex:1 1 100%}.mm-find .btn-add{flex:1 1 100%;width:100%;order:-1}}
 /* v37: records in columns: Day, Item, Quantity, Total amount, Remove */
 .rec-cols .rec{grid-template-columns:46px minmax(0,1fr) 28px 56px 52px;gap:6px;padding:10px 8px}
 .rec-cols .rec>*{min-width:0}

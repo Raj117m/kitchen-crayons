@@ -196,12 +196,13 @@ const MenuUI = {
           <label class="btn btn-small btn-ghost">${tx(img ? 'Change photo' : 'Add photo')}<input type="file" accept="image/*" hidden data-mi="photo"></label>
           ${img ? `<button type="button" class="linklike" data-mi="nophoto">${tx('Remove my photo')}</button>` : ''}</div>
         <div class="mi-fields">
-          <label class="lbl">${tx('Item name')}<input type="text" data-f="name" value="${esc(m.name)}" maxlength="60" autocomplete="off"></label>
-          <div class="mi-two"><label class="lbl">${tx('Price (₹)')}<input type="number" inputmode="numeric" min="0" step="1" data-f="price" max="100000" value="${m.price}"></label>
+          ${isNew ? `<p class="mi-where">${tx('Adding to')}: <b>${tx(scope === 'swami' ? 'Swamy outlet menu' : 'Cloud kitchen menu')}</b></p>` : ''}
+          <label class="lbl">${tx('Item name')}<input type="text" data-f="name" value="${esc(m.name)}" maxlength="60" autocomplete="off"${isNew ? ` placeholder="${tx('e.g. Veg Toast')}"` : ''}></label>
+          <div class="mi-two"><label class="lbl">${tx('Price (₹)')}<input type="number" inputmode="numeric" min="0" step="1" data-f="price" max="100000" value="${isNew ? '' : m.price}"${isNew ? ` placeholder="${tx('e.g. 80')}"` : ''}></label>
           <label class="lbl">${tx('Tag (group)')}<select data-f="cat">${catOpts(m.cat)}</select></label></div>
           <label class="lbl">${tx('Name in Hindi (optional)')}<input type="text" data-f="nameHi" maxlength="60" value="${esc(m.nameHi || '')}" placeholder="${esc(I18N.auto(m.name))}"></label>
           ${scope === 'shared' && !Store.hasOwnMenu('swami') ? `<label class="check"><input type="checkbox" data-f="outlet" ${m.outlet ? 'checked' : ''}> ${tx('Also sold at Swamy outlet')}</label>` : ''}
-          <div class="mi-act"><button class="btn btn-green" data-mi="save">${tx('Save')}</button><button class="btn btn-ghost" data-mi="cancel">${tx('Cancel')}</button>
+          <div class="mi-act"><button class="btn btn-green" data-mi="save">${tx('Save')}</button>${isNew ? `<button class="btn btn-ghost" data-mi="again">${tx('Save and add another')}</button>` : ''}<button class="btn btn-ghost" data-mi="cancel">${tx('Cancel')}</button>
           ${isNew ? '' : `<button class="linklike danger" data-mi="del">${tx('Remove this item')}</button>`}</div>
         </div></div>`;
     };
@@ -217,7 +218,7 @@ const MenuUI = {
       const items = groups.flatMap(g => g.items);
       const shown = items.slice(0, st.limit);
       if (st.openId && st.openId !== 'new' && !shown.some(m => m.id === st.openId)) { const o = items.find(m => m.id === st.openId); if (o) shown.push(o); }
-      $('.mi-list', el).innerHTML = (st.openId === 'new' ? `<div class="mi open mi-new">${form({ name: '', price: 100, cat: st.cat, nameHi: '', outlet: true, img: null }, true)}</div>` : '')
+      $('.mi-list', el).innerHTML = (st.openId === 'new' ? `<div class="mi open mi-new">${form({ name: '', price: '', cat: st.cat, nameHi: '', outlet: true, img: null }, true)}</div>` : '')
         + (shown.map(row).join('') || `<p class="muted mi-none">${tx('Nothing matches your search.')}</p>`)
         + (items.length > st.limit ? `<button class="btn btn-ghost btn-wide" data-mi="more">${tx('Show more ({n} left)', { n: items.length - st.limit })}</button>` : '');
       const n = all.filter(m => m.active).length;
@@ -242,7 +243,7 @@ const MenuUI = {
     }
     const close = () => { st.openId = null; pend = null; list(); };
 
-    const save = async form => {
+    const save = async (form, again) => {
       const id = form.dataset.id, isNew = id === 'new', g = f => $(`[data-f=${f}]`, form);
       const name = Safe.text(g('name').value, Safe.LIM.name);
       if (!name) { toast(tx('Item name cannot be empty'), 'err'); g('name').focus(); return; }
@@ -254,6 +255,7 @@ const MenuUI = {
       if (isNew) Store.add('menu', { img: null, pic: '', own: scope === 'shared' ? null : scope, active: true, demo: false, outlet: true, ...patch }, SRC);
       else Store.update('menu', id, patch, SRC);
       toast(tx('Saved')); st.openId = null; pend = null; chips(); list();
+      if (again) { st.openId = 'new'; list(); const n = $('.mi-new [data-f=name]', el); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } }
     };
 
     el.onclick = e => {
@@ -274,6 +276,7 @@ const MenuUI = {
       else if (a === 'more') { st.limit += 60; list(); }
       else if (a === 'cancel') close();
       else if (a === 'save') save($('.mi-form', host.closest('.mi') || el));
+      else if (a === 'again') save($('.mi-form', host.closest('.mi') || el), true);
       else if (a === 'nophoto') { const fm = b.closest('.mi-form'); pend = { id: fm.dataset.id, img: null }; fm.querySelector('.mi-prev').src = MenuArt.src({ name: $('[data-f=name]', fm).value || '-', cat: $('[data-f=cat]', fm).value }); b.remove(); }
       else if (a === 'del') {
         const m = Store.menuItem(id);

@@ -261,7 +261,7 @@ function renderAdmin(root, tab) {
   /* ---------- MENU ---------- */
   function drawMenu() {
     body.innerHTML = `<section class="panel" id="p-menu"><h2>${tx('Menu')}</h2>
-      <p class="muted small">${tx('Search an item, tap it, change the name, price, tag or photo, then Save. It shows on both outlet screens.')}</p>
+      <p class="muted small">${tx('To add a dish: tap + Add item, type the name and price, tap Save. To change one: tap it, change it, tap Save. It shows on the phones within a few seconds.')}</p>
       <div id="menu-ed"></div></section>`;
     cleanups.push(MenuUI.manager($('#menu-ed', body)));
   }

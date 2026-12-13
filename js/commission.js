@@ -18,7 +18,7 @@ const Commission = (() => {
   const GRILLED_ONLY = ['Paneer Tikka Grilled', 'Paneer Cheese Chilli Grilled', 'Cheese Chilli Grilled', 'Mix Veg Grilled', 'Masala Grilled', 'Classic Cheese Grilled'];
   const DEFAULT_RULES = [['Pav Bhaji', 4, 'g_pavbhaji'], ['Grilled Sandwich', 4, 'g_grilled', GRILLED_ONLY], ['Tawa Pulao', 4, 'g_pulao'], ['Extra Butter Pav', 1, 'g_butterpav']];
   const isRule = s => typeof s.name === 'string' && (s.name === 'All staff' || s.name.charAt(0) === '@' || s.name.charAt(0) === '#');   // '#' = the person in charge of an outlet (js/app.js)
-  const norm = t => String(t || '').toLowerCase().replace(/pulav/g, 'pulao').replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const norm = t => String(t || '').toLowerCase().replace(/pulav/g, 'pulao').replace(/tava/g, 'tawa').replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
   /* For a rule that covers an exact list of names: tick those items in, and every other item the words would catch out. */
   const onlyOv = (text, names) => {
     const set = new Set(names.map(norm)), ov = {};

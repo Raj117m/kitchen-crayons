@@ -168,7 +168,7 @@ function visible(role, all) {
 
 /* The Swamy outlet's own menu, written in two one-time steps (the first 18 items, then the later ones), so a removed item stays removed. */
 async function seedSwamy() {
-  const steps = [['seeded_swami', (n) => n <= 18], ['seeded_swami2', (n) => n > 18]];
+  const steps = [['seeded_swami', (n) => n <= 18], ['seeded_swami2', (n) => n > 18 && n <= 28], ['seeded_swami3', (n) => n > 28]];
   const done = await store(steps.map(([k]) => ['GET', P + k]));
   for (let i = 0; i < steps.length; i++) {
     if (done[i]) continue;
@@ -179,8 +179,18 @@ async function seedSwamy() {
   }
 }
 
+/* Cloud kitchen items added after the first seed (k354 and later), each written once. */
+async function seedKitchenExtras() {
+  if (await one(['GET', P + 'seeded_kitchen2'])) return;
+  if (!(await one(['SET', P + 'seeded_kitchen2', '1', 'NX']))) return;
+  const cmd = ['HSET', P + 'menu'];
+  MENU_SEED.items.filter((m) => (parseInt(String(m.id).slice(1), 10) || 0) > 353).forEach((m) => { cmd.push(m.id, JSON.stringify({ ...m, nameHi: '', img: null, own: null, active: true, demo: true, outlet: true })); });
+  if (cmd.length > 2) { await one(cmd); await one(['INCR', P + 'ver']); }
+}
+
 async function pull(role) {
   await seedMenu();
+  await seedKitchenExtras();
   await seedSwamy();
   const res = await store([...COLL.map((c) => ['HGETALL', P + c]), ['GET', P + 'ver']]);
   const all = {}; COLL.forEach((c, i) => { all[c] = hashToRows(res[i]); });
@@ -344,7 +354,7 @@ export default async function handler(req, res) {
         if (!role) return out(401, { ok: false, error: 'auth' });
         if (b.a === 'pull') {
           const ver = parseInt((await one(['GET', P + 'ver'])) || '0', 10) || 0;
-          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami'])) && (await one(['GET', P + 'seeded_swami2']))) return out(200, { ok: true, same: true, ver });
+          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami'])) && (await one(['GET', P + 'seeded_swami2'])) && (await one(['GET', P + 'seeded_swami3'])) && (await one(['GET', P + 'seeded_kitchen2']))) return out(200, { ok: true, same: true, ver });
           return out(200, { ok: true, ...(await pull(role)) });
         }
         if (b.a === 'push') {
