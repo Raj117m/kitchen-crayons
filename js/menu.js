@@ -150,6 +150,7 @@ const MenuUI = {
     const multi = opts.scopes !== false && APP_MODE === 'owner';
     const stop = () => { if (off) { off(); off = null; } };
     const demoOn = () => Store.d.menu.some(m => m.demo);
+    const waMenuText = () => tx('Hello! Here is the Kitchen Crayons menu. Tell us what you would like to order and we will get it ready for you.');
     const catLabel = id => { const c = REAL_MENU.cats.find(k => k.id === id); return c ? tx(c.label) : tx('Other items'); };
     const catOpts = cur => REAL_MENU.cats.map(c => `<option value="${c.id}"${c.id === cur ? ' selected' : ''}>${esc(tx(c.label))}</option>`).join('') + `<option value=""${!cur || !REAL_MENU.cats.some(c => c.id === cur) ? ' selected' : ''}>${tx('Other items')}</option>`;
     const sw = () => `<label class="switch"><input type="checkbox" data-mm="demo" ${demoOn() ? 'checked' : ''}><span class="sw" aria-hidden="true"></span><span class="swt"><b>${tx('Kitchen Crayons menu')}</b><small>${tx('The ready-made menu with photos. Turn off to start with a blank menu.')}</small></span></label>`;
@@ -183,7 +184,7 @@ const MenuUI = {
       if (busy) return; busy = true;
       try {
         const r = await MenuUI.pdf();
-        if (share) await Pdf.share(r.blob, r.name, tx('Menu by Kitchen Crayons')); else { Pdf.save(r.blob, r.name); toast(tx('Menu saved as PDF')); }
+        if (share) await Pdf.share(r.blob, r.name, waMenuText()); else { Pdf.save(r.blob, r.name); toast(tx('Menu saved as PDF')); }
       } catch (e) { console.error(e); toast(tx('Could not make the menu PDF'), 'err'); }
       busy = false;
     };
@@ -235,7 +236,8 @@ const MenuUI = {
         <div class="mi-chips" role="group" aria-label="${tx('Groups')}"></div>
         <div class="mi-list"></div>
         <div class="mm-bar"><button class="btn btn-ghost" data-mm="pdf"${has ? '' : ' disabled'}>${ICON.pdf}${tx('Export PDF: Menu by Kitchen Crayons')}</button>
-          ${Pdf.canShareFiles() ? `<button class="btn btn-ghost" data-mm="share"${has ? '' : ' disabled'}>${ICON.send}${tx('Send on WhatsApp')}</button>` : ''}</div>
+          <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(waMenuText())}">${ICON.send}${tx('Send on WhatsApp')}</a>
+          ${Pdf.canShareFiles() ? `<button class="btn btn-ghost" data-mm="share"${has ? '' : ' disabled'}>${tx('Share the PDF')}</button>` : ''}</div>
         ${(multi || scope !== 'shared' || opts.demo !== false) ? `<details class="mm-more"><summary>${tx('More options')}</summary>${scopeBar()}${sw()}</details>` : ''}`;
       chips(); list();
       const q = $('#mm-q', el); let qt = 0;

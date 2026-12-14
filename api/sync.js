@@ -188,10 +188,24 @@ async function seedKitchenExtras() {
   if (cmd.length > 2) { await one(cmd); await one(['INCR', P + 'ver']); }
 }
 
+/* One-time price corrections, read from the owner's catalogs. A price is changed only while it is still the one that was seeded (so nothing the owner edited is overwritten). */
+const PRICE_FIX = [["s019", 140, 320], ["s020", 170, 320], ["s021", 130, 300], ["s022", 100, 220], ["s023", 90, 240], ["s024", 110, 280], ["s026", 190, 0], ["s028", 25, 0], ["s030", 60, 50]];
+async function seedPriceFix() {
+  if (await one(['GET', P + 'fixed_prices_1'])) return;
+  if (!(await one(['SET', P + 'fixed_prices_1', '1', 'NX']))) return;
+  let any = false;
+  for (const [id, was, now] of PRICE_FIX) {
+    const row = parse(await one(['HGET', P + 'menu', id]));
+    if (row && row.price === was) { row.price = now; await one(['HSET', P + 'menu', id, JSON.stringify(row)]); any = true; }
+  }
+  if (any) await one(['INCR', P + 'ver']);
+}
+
 async function pull(role) {
   await seedMenu();
   await seedKitchenExtras();
   await seedSwamy();
+  await seedPriceFix();
   const res = await store([...COLL.map((c) => ['HGETALL', P + c]), ['GET', P + 'ver']]);
   const all = {}; COLL.forEach((c, i) => { all[c] = hashToRows(res[i]); });
   return { ver: parseInt(res[COLL.length] || '0', 10) || 0, data: visible(role, all) };
@@ -354,7 +368,7 @@ export default async function handler(req, res) {
         if (!role) return out(401, { ok: false, error: 'auth' });
         if (b.a === 'pull') {
           const ver = parseInt((await one(['GET', P + 'ver'])) || '0', 10) || 0;
-          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami'])) && (await one(['GET', P + 'seeded_swami2'])) && (await one(['GET', P + 'seeded_swami3'])) && (await one(['GET', P + 'seeded_swami4'])) && (await one(['GET', P + 'seeded_kitchen2']))) return out(200, { ok: true, same: true, ver });
+          if (b.since != null && Number(b.since) === ver && (await one(['GET', P + 'seeded'])) && (await one(['GET', P + 'seeded_swami'])) && (await one(['GET', P + 'seeded_swami2'])) && (await one(['GET', P + 'seeded_swami3'])) && (await one(['GET', P + 'seeded_swami4'])) && (await one(['GET', P + 'seeded_kitchen2'])) && (await one(['GET', P + 'fixed_prices_1']))) return out(200, { ok: true, same: true, ver });
           return out(200, { ok: true, ...(await pull(role)) });
         }
         if (b.a === 'push') {
