@@ -84,9 +84,12 @@ const Sync = (() => {
     async setPin(r, pin) { try { const j = await call({ a: 'setpin', t: token, role: r, pin }); return { ok: !!j.ok }; } catch (e) { return { ok: false }; } },
     /* The owner's Google Sheet copy (see docs/google-sheet/): save its address, read its status, send everything again */
     async sheetSet(url) { try { return await call({ a: 'setsheet', t: token, url }); } catch (e) { return { ok: false }; } },
+    async restoreMenu() { try { return await call({ a: 'restoremenu', t: token }); } catch (e) { return { ok: false }; } },
     async sheetStatus() { try { return await call({ a: 'sheetstatus', t: token }); } catch (e) { return { ok: false }; } },
     async sheetSync(c, from) { try { return await call({ a: 'sheetsync', t: token, c, from }); } catch (e) { return { ok: false, why: 'No internet' }; } },
     queue(ops) { queue.push(...ops); saveQ(); clearTimeout(Sync._t); Sync._t = setTimeout(flush, 250); },
+    /* Wait until everything this phone still has to send has been sent (up to ~2 minutes). */
+    async drain() { for (let i = 0; i < 400 && (queue.length || sending); i++) { if (!sending) await flush(); await new Promise(r => setTimeout(r, 300)); } return !queue.length; },
     pull, forget, flush,
   };
 })();

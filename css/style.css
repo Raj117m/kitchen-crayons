@@ -561,6 +561,7 @@ button,a,input,select,label,summary{touch-action:manipulation}
 .rec .x{min-width:0;height:36px;font-size:.74rem;padding:0 10px}
 .rec-none{padding:14px 4px}
 #p-leaks{scroll-margin-top:84px}
+.mm-restore{display:grid;gap:10px;padding:14px;margin:0 0 12px;border-radius:16px;background:var(--amber-t);border:1px solid rgba(154,91,5,.35)}.mm-restore b{color:var(--amber)}.mm-restore .btn{margin:0}
 .mm-find .btn-add{min-height:52px;font-weight:800}
 .mi-where{margin:0 0 4px;font-size:.84rem;color:var(--muted)}.mi-where b{color:var(--ink)}
 @media(max-width:480px){.mm-find{flex-wrap:wrap}.mm-find input[type=search]{flex:1 1 100%}.mm-find .btn-add{flex:1 1 100%;width:100%;order:-1}}

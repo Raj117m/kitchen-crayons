@@ -391,6 +391,17 @@ export default async function handler(req, res) {
           const r = await sendSheet(u, []);   // a hello: the script answers ok
           return out(200, { ok: true, set: true, reached: r.ok, why: r.why });
         }
+        if (b.a === 'restoremenu') {
+          /* One tap for the owner: every item of the built-in menus (Cloud kitchen and Swamy) that is missing is written back, at its catalog price.
+             Items that exist are left as they are (nothing she changed is overwritten). */
+          if (role !== 'owner') return out(403, { ok: false, error: 'owner only' });
+          const have = new Set(hashToRows(await one(['HGETALL', P + 'menu'])).map((r) => r.id));
+          const cmd = ['HSET', P + 'menu']; let n = 0;
+          MENU_SEED.items.forEach((m) => { if (!have.has(m.id)) { cmd.push(m.id, JSON.stringify({ ...m, nameHi: '', img: null, own: null, active: true, demo: true, outlet: true })); n++; } });
+          (MENU_SEED.swamy || []).forEach((m) => { if (!have.has(m.id)) { cmd.push(m.id, JSON.stringify({ ...m, nameHi: '', img: null, own: 'swami', active: true, demo: true, outlet: true })); n++; } });
+          if (n) { await one(cmd); await one(['INCR', P + 'ver']); }
+          return out(200, { ok: true, added: n });
+        }
         if (b.a === 'sheetstatus') {
           if (role !== 'owner') return out(403, { ok: false, error: 'owner only' });
           const st = parse(await one(['GET', P + 'sheet_status']));

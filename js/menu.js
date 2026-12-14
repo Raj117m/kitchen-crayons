@@ -158,6 +158,18 @@ const MenuUI = {
       if (on) { const have = new Set(Store.d.menu.map(m => m.id)); const add = Seed.menu().filter(m => !have.has(m.id)); if (add.length) Store.addMany('menu', add, 'menu-demo'); toast(tx('Kitchen Crayons menu is on')); }
       else { Store.d.menu.filter(m => m.demo).forEach(m => Store.remove('menu', m.id, 'menu-demo')); toast(tx('Menu is off. Your menu is blank.')); }
     };
+    /* One tap brings back every missing item of the ready-made menus (both places), at the catalog prices. Nothing that exists is changed. */
+    const restore = async () => {
+      if (busy) return; busy = true; toast(tx('Bringing the menu back…'));
+      try {
+        if (Sync.on) {
+          if (!(await Sync.drain())) { toast(tx('Could not reach the server. Try again.'), 'err'); busy = false; return; } const r = await Sync.restoreMenu();
+          if (r && r.ok) { await Sync.pull(true); toast(r.added ? txp(r.added, '{n} item brought back', '{n} items brought back') : tx('Nothing was missing')); }
+          else toast(tx('Could not reach the server. Try again.'), 'err');
+        } else { setDemo(true); }
+      } catch (e) { toast(tx('Could not reach the server. Try again.'), 'err'); }
+      busy = false; draw();
+    };
     const makeSeparate = o => {
       const copies = Store.scopeItems('shared').map(m => ({ ...m, id: uid(), own: o, outlet: true, demo: false }));
       Store.addMany('menu', copies, 'menu-scope'); scope = o; toast(tx('{n} now has its own menu', { n: tx(Store.outlet(o).short) }));
@@ -231,14 +243,15 @@ const MenuUI = {
     }
     function draw() {
       const has = Store.d.menu.some(m => m.active && !m.own);
-      el.innerHTML = `${topTabs()}<div class="mm-sum"></div>
+      const short = multi && Store.d.menu.filter(m => !m.own).length < 50;
+      el.innerHTML = `${short ? `<div class="mm-restore"><b>${tx('The menu looks empty or short.')}</b><button class="btn btn-big btn-green" data-mm="restore">${tx('Bring back the full menu')}</button></div>` : ''}${topTabs()}<div class="mm-sum"></div>
         <div class="mm-find"><input type="search" id="mm-q" placeholder="${tx('Search the menu')}" value="${esc(st.q)}" autocomplete="off"><button class="btn btn-add" data-mi="new">+ ${tx('Add item')}</button></div>
         <div class="mi-chips" role="group" aria-label="${tx('Groups')}"></div>
         <div class="mi-list"></div>
         <div class="mm-bar"><button class="btn btn-ghost" data-mm="pdf"${has ? '' : ' disabled'}>${ICON.pdf}${tx('Export PDF: Menu by Kitchen Crayons')}</button>
           ${Pdf.canShareFiles() ? `<button class="btn btn-ghost" data-mm="share"${has ? '' : ' disabled'}>${ICON.send}${tx('Send on WhatsApp')}</button>` : ''}
           <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(waMenuText())}">${ICON.send}${tx('WhatsApp chat')}</a></div>
-        ${(multi || scope !== 'shared' || opts.demo !== false) ? `<details class="mm-more"><summary>${tx('More options')}</summary>${scopeBar()}${sw()}</details>` : ''}`;
+        ${(multi || scope !== 'shared' || opts.demo !== false) ? `<details class="mm-more"><summary>${tx('More options')}</summary>${multi ? `<button class="btn btn-ghost btn-wide" data-mm="restore">${tx('Bring back any missing items of the ready-made menu')}</button>` : ''}${scopeBar()}${sw()}</details>` : ''}`;
       chips(); list();
       const q = $('#mm-q', el); let qt = 0;
       q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { st.q = q.value.trim(); st.limit = 40; list(); }, 160); };
@@ -266,6 +279,7 @@ const MenuUI = {
         const a = mm.dataset.mm;
         if (a === 'pdf') exp(false); else if (a === 'share') exp(true);
         else if (a === 'scope') { scope = mm.dataset.s; st.cat = ''; st.openId = null; draw(); }
+        else if (a === 'restore') restore();
         else if (a === 'sep') { makeSeparate(mm.dataset.s); draw(); }
         else if (a === 'unsep') { dropSeparate(mm.dataset.s); draw(); }
         return;
