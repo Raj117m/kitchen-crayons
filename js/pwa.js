@@ -10,6 +10,34 @@
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
+  /* Always the newest version: every time the app opens (or comes back to the front) it asks the server which version is live.
+     If the live one is newer, it clears its saved copies and reloads itself, once. Unsent changes are kept on the phone and sent after the reload. */
+  (() => {
+    const run = (document.querySelector('link[rel=stylesheet][href*="style.css"]') || {}).href || '';
+    const cur = (run.match(/[?&]v=(\d+)/) || [])[1];
+    if (!cur || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) return;
+    let busy = false;
+    const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'radio' && !!a.value; };
+    async function check() {
+      if (busy || !navigator.onLine) return; busy = true;
+      try {
+        const r = await fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store', credentials: 'omit' });
+        const live = r.ok ? ((await r.text()).match(/style\.css\?v=(\d+)/) || [])[1] : null;
+        if (live && +live > +cur && sessionStorage.getItem('kc.upd') !== live) {
+          if (typing()) { busy = false; return; }                 // never reload while someone is typing; try again soon
+          sessionStorage.setItem('kc.upd', live);
+          try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { /* no cache to clear */ }
+          try { const g = await navigator.serviceWorker.getRegistration(); if (g) await g.update(); } catch (e) { /* offline or no worker */ }
+          location.reload(); return;
+        }
+      } catch (e) { /* offline: keep what is on the phone */ }
+      busy = false;
+    }
+    addEventListener('load', () => setTimeout(check, 800));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    addEventListener('online', check);
+    setInterval(() => { if (!document.hidden) check(); }, 5 * 60 * 1000);
+  })();
   if (standalone()) return;
   const K = 'kc.inst.' + APP_MODE;
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
