@@ -39,6 +39,7 @@ const I18N = (() => {
     'Quantity': 'मात्रा',
     'Thank you for choosing {name}! Here is your bill of {t} (invoice {no}); you can pay by scanning the QR code on the attached invoice with any UPI app.': '{name} को चुनने के लिए धन्यवाद! यह आपका बिल है {t} का (इनवॉइस {no}); संलग्न इनवॉइस पर दिया QR कोड किसी भी UPI ऐप से स्कैन करके भुगतान करें।',
     'Share the PDF': 'PDF शेयर करें',
+    'Open WhatsApp with the message ready': 'मैसेज तैयार के साथ व्हाट्सऐप खोलें',
     'Send on WhatsApp opens the chat with the message already typed. Then download the PDF and attach it.': 'व्हाट्सऐप पर भेजें दबाने से चैट में मैसेज पहले से लिखा मिलेगा। फिर PDF डाउनलोड करके जोड़ें।',
     'Send on WhatsApp opens the chat with the message already typed. Then attach the PDF: tap Share the PDF, or download it and attach it.': 'व्हाट्सऐप पर भेजें दबाने से चैट में मैसेज पहले से लिखा मिलेगा। फिर PDF जोड़ें: PDF शेयर करें दबाएँ, या उसे डाउनलोड करके जोड़ें।',
     'Hello! Here is the Kitchen Crayons menu. Tell us what you would like to order and we will get it ready for you.': 'नमस्ते! यह किचन क्रेयॉन्स का मेन्यू है। बताइए आप क्या ऑर्डर करना चाहेंगे, हम तैयार कर देंगे।',

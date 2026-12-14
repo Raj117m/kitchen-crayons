@@ -236,8 +236,8 @@ const MenuUI = {
         <div class="mi-chips" role="group" aria-label="${tx('Groups')}"></div>
         <div class="mi-list"></div>
         <div class="mm-bar"><button class="btn btn-ghost" data-mm="pdf"${has ? '' : ' disabled'}>${ICON.pdf}${tx('Export PDF: Menu by Kitchen Crayons')}</button>
-          <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(waMenuText())}">${ICON.send}${tx('Send on WhatsApp')}</a>
-          ${Pdf.canShareFiles() ? `<button class="btn btn-ghost" data-mm="share"${has ? '' : ' disabled'}>${tx('Share the PDF')}</button>` : ''}</div>
+          ${Pdf.canShareFiles() ? `<button class="btn btn-ghost" data-mm="share"${has ? '' : ' disabled'}>${ICON.send}${tx('Send on WhatsApp')}</button>` : ''}
+          <a class="btn btn-ghost" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(waMenuText())}">${ICON.send}${tx('WhatsApp chat')}</a></div>
         ${(multi || scope !== 'shared' || opts.demo !== false) ? `<details class="mm-more"><summary>${tx('More options')}</summary>${scopeBar()}${sw()}</details>` : ''}`;
       chips(); list();
       const q = $('#mm-q', el); let qt = 0;

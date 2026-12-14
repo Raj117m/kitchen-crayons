@@ -173,10 +173,10 @@ const InvoiceUI = (() => {
       const r = st.result, text = message(r.b, r.inv);
       $('#iv-result', root).innerHTML = `<div class="msg good"><span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><b>${tx('Invoice {no} is ready.', { no: esc(r.inv.no) })}</b> ${tx('Total {t}.', { t: inr(r.inv.total) })}</div></div>
         <img class="inv-prev" src="${r.preview}" alt="${tx('Invoice preview')}">
-        <a class="btn btn-big btn-green" id="iv-chat" target="_blank" rel="noopener noreferrer" href="${waLink(r.b, { ...r.inv, phone: r.inv.phone })}">${tx('Send on WhatsApp')}</a>
-        ${Pdf.canShareFiles() ? `<button class="btn btn-ghost btn-wide" id="iv-share">${tx('Share the PDF')}</button>` : ''}
+        ${Pdf.canShareFiles() ? `<button class="btn btn-big btn-green" id="iv-share">${tx('Send on WhatsApp')}</button>` : ''}
         <button class="btn btn-ghost btn-wide" id="iv-dl">${tx('Download PDF')}</button>
-        <p class="muted small">${tx(Pdf.canShareFiles() ? 'Send on WhatsApp opens the chat with the message already typed. Then attach the PDF: tap Share the PDF, or download it and attach it.' : 'Send on WhatsApp opens the chat with the message already typed. Then download the PDF and attach it.')}</p>
+        <a class="btn ${Pdf.canShareFiles() ? 'btn-ghost btn-wide' : 'btn-big btn-green'}" id="iv-chat" target="_blank" rel="noopener noreferrer" href="${waLink(r.b, r.inv)}">${tx(r.wa ? 'Open WhatsApp chat with the customer' : 'Open WhatsApp with the message ready')}</a>
+        <p class="muted small">${tx(Pdf.canShareFiles() ? 'Tap Send on WhatsApp and choose the customer. The PDF goes along with it.' : 'On a computer: download the PDF, open the chat, then attach the PDF.')}</p>
         <button class="linklike" id="iv-new">${tx('Make another invoice')}</button>`;
       const sh = $('#iv-share', root); if (sh) sh.onclick = () => Pdf.share(r.blob, r.name, text);
       $('#iv-dl', root).onclick = () => { Pdf.save(r.blob, r.name); toast(tx('Invoice saved as PDF')); };
@@ -212,7 +212,7 @@ const InvoiceUI = (() => {
             ${r.extra && r.extra.amount ? `<div class="sv-ln"><span>${esc(r.extra.label || tx('Extra charge'))}</span><span></span><b>${inr(r.extra.amount)}</b></div>` : ''}
             ${r.discount ? `<div class="sv-ln"><span>${tx('Discount')}</span><span></span><b>-${inr(r.discount)}</b></div>` : ''}
             <div class="sv-ln sv-tot"><span>${tx('Total')}</span><span></span><b>${inr(r.total)}</b></div>
-            <div class="sv-act"><button class="btn btn-small" data-sv="pdf">${tx('Download PDF')}</button><a class="btn btn-small btn-green" target="_blank" rel="noopener noreferrer" href="${waLink(biz(), r)}">${tx('Send on WhatsApp')}</a>${Pdf.canShareFiles() ? `<button class="btn btn-small btn-ghost" data-sv="share">${tx('Share the PDF')}</button>` : ''}${APP_MODE === 'owner' ? `<button class="linklike danger" data-sv="del">${tx('Remove')}</button>` : ''}</div></div></details>`).join('')}</div>
+            <div class="sv-act"><button class="btn btn-small" data-sv="pdf">${tx('Download PDF')}</button>${Pdf.canShareFiles() ? `<button class="btn btn-small btn-green" data-sv="share">${tx('Send on WhatsApp')}</button>` : ''}<a class="btn btn-small btn-ghost" target="_blank" rel="noopener noreferrer" href="${waLink(biz(), r)}">${tx('WhatsApp chat')}</a>${APP_MODE === 'owner' ? `<button class="linklike danger" data-sv="del">${tx('Remove')}</button>` : ''}</div></div></details>`).join('')}</div>
         ${list.length > sv.limit ? `<button class="btn btn-ghost btn-wide" data-sv="more">${tx('Show more ({n} left)', { n: list.length - sv.limit })}</button>` : ''}`
         : `<p class="muted">${tx('No invoices yet. Each invoice you make is saved here.')}</p>`;
       const qi = $('#sv-q', paneSaved);
